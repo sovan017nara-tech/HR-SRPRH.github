@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Reports &amp; Analytics — SRPRH</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .chart-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
+    .chart-card h3 { font-size: 0.95rem; color: var(--navy); margin-bottom: 0.75rem; }
+    .chart-box { position: relative; height: 260px; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    @media print { .sidebar, .no-print { display: none !important; } .main-wrapper { margin-left: 0 !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-hospital"></i></div>
+        <div class="brand-text">
+          <span class="brand-name">SRPRH</span>
+          <span class="brand-subtitle">Staff Management</span>
+        </div>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li>
+          <li><a href="index.html#staffOverview" class="nav-link"><i class="fa-solid fa-users"></i><span>Staff Directory</span></a></li>
+          <li><a href="staff-add.html" class="nav-link"><i class="fa-solid fa-user-plus"></i><span>Add New Staff</span></a></li>
+        </ul>
+
+        <span class="nav-label">Employee Records</span>
+        <ul class="nav-list">
+          <li><a href="#education" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Education Background</span></a></li>
+          <li><a href="#family" class="nav-link"><i class="fa-solid fa-people-roof"></i><span>Family Information</span></a></li>
+          <li><a href="#development" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professional Development</span></a></li>
+          <li><a href="#license" class="nav-link"><i class="fa-solid fa-id-card-clip"></i><span>Professional License</span></a></li>
+        </ul>
+
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="planning.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
+          <li><a href="performance.html" class="nav-link"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
+          <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+          <li><a href="#settings" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Siem Reap Provincial Referral Hospital</strong>
+        <span>Cambodia &bull; Step 6 Reports</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <button class="icon-btn menu-toggle" id="sidebarToggle" type="button" aria-label="Open menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 class="page-title">HR Reports &amp; Analytics</h1>
+            <span class="hospital-name">Siem Reap Provincial Referral Hospital (SRPRH)</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          <button type="button" class="btn btn-outline" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="welcome-row">
+          <h2>Workforce Statistics Report</h2>
+          <p id="generatedAt">Generated live from your browser database.</p>
+        </div>
+
+        <!-- Dynamic Summary Cards -->
+        <section class="summary-grid" id="reportKpis"></section>
+
+        <!-- 4 Interactive Charts -->
+        <section class="charts-grid">
+          <div class="chart-card">
+            <h3>Staff by Department</h3>
+            <div class="chart-box"><canvas id="deptChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Staff by Professional Category</h3>
+            <div class="chart-box"><canvas id="catChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Staff by Gender</h3>
+            <div class="chart-box"><canvas id="genderChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Recruitment by Start Year</h3>
+            <div class="chart-box"><canvas id="yearChart"></canvas></div>
+          </div>
+        </section>
+
+        <!-- Filterable Master Report Table -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Staff Master Report</h3>
+              <p id="rptCount">Showing 0 rows</p>
+            </div>
+            <div class="filter-controls no-print">
+              <input type="search" id="rptSearch" class="form-control" placeholder="Search ID or name..." />
+              <select id="rptDept" class="form-control"><option value="">All Departments</option></select>
+              <select id="rptGender" class="form-control">
+                <option value="">All Genders</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+              <select id="rptStatus" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Staff ID</th>
+                  <th>Name</th>
+                  <th>Gender</th>
+                  <th>Category</th>
+                  <th>Department</th>
+                  <th>Position</th>
+                  <th>Start Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="rptTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const staff = StaffStore.getAll();
+    const COLORS = ["#0f2942", "#0d9488", "#2563eb", "#d97706", "#0f766e", "#64748b", "#0284c7"];
+
+    document.getElementById("generatedAt").textContent =
+      `Generated on ${new Date().toLocaleString("en-US")} • Total unique staff: ${staff.length}`;
+
+    function countBy(fn) {
+      const m = new Map();
+      staff.forEach((s) => {
+        const k = fn(s) || "Unspecified";
+        m.set(k, (m.get(k) || 0) + 1);
+      });
+      return { labels: [...m.keys()], values: [...m.values()] };
+    }
+
+    // 1. Summary Cards
+    const active = staff.filter((s) => s.status === "Active").length;
+    const male = staff.filter((s) => s.gender === "Male").length;
+    const female = staff.filter((s) => s.gender === "Female").length;
+    const trainings = staff.reduce((n, s) => n + (Array.isArray(s.trainings) ? s.trainings.length : 0), 0);
+
+    document.getElementById("reportKpis").innerHTML = [
+      { label: "Total Staff", value: staff.length, meta: "Unique Staff IDs", icon: "fa-solid fa-users", cls: "" },
+      { label: "Active Staff", value: active, meta: `${staff.length ? ((active / staff.length) * 100).toFixed(1) : 0}% active`, icon: "fa-solid fa-user-check", cls: "teal" },
+      { label: "Male / Female", value: `${male} / ${female}`, meta: "Gender distribution", icon: "fa-solid fa-venus-mars", cls: "blue" },
+      { label: "Training Records", value: trainings, meta: "Across all staff profiles", icon: "fa-solid fa-chalkboard-user", cls: "amber" },
+    ]
+      .map(
+        (c) => `
+        <article class="summary-card ${c.cls}">
+          <div>
+            <p class="summary-label">${c.label}</p>
+            <p class="summary-value">${c.value}</p>
+            <p class="summary-meta">${c.meta}</p>
+          </div>
+          <div class="summary-icon"><i class="${c.icon}"></i></div>
+        </article>`
+      )
+      .join("");
+
+    // 2. Charts (Chart.js)
+    const dData = countBy((s) => s.department);
+    new Chart(document.getElementById("deptChart"), {
+      type: "bar",
+      data: { labels: dData.labels, datasets: [{ label: "Staff", data: dData.values, backgroundColor: "#0d9488", borderRadius: 5 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    const cData = countBy((s) => s.category);
+    new Chart(document.getElementById("catChart"), {
+      type: "bar",
+      data: { labels: cData.labels, datasets: [{ label: "Staff", data: cData.values, backgroundColor: "#0f2942", borderRadius: 5 }] },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    const gData = countBy((s) => s.gender);
+    new Chart(document.getElementById("genderChart"), {
+      type: "doughnut",
+      data: { labels: gData.labels, datasets: [{ data: gData.values, backgroundColor: COLORS }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+    });
+
+    const yMap = new Map();
+    staff.forEach((s) => {
+      if (!s.startDate) return;
+      const yr = String(new Date(s.startDate).getFullYear());
+      if (/^\d{4}$/.test(yr)) yMap.set(yr, (yMap.get(yr) || 0) + 1);
+    });
+    const years = [...yMap.keys()].sort();
+    new Chart(document.getElementById("yearChart"), {
+      type: "line",
+      data: { labels: years, datasets: [{ label: "Hires", data: years.map((y) => yMap.get(y)), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.12)", fill: true, tension: 0.25 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    // 3. Filters & Table
+    const deptSel = document.getElementById("rptDept");
+    [...new Set(staff.map((s) => s.department).filter(Boolean))].sort().forEach((d) => {
+      const o = document.createElement("option");
+      o.value = d;
+      o.textContent = d;
+      deptSel.appendChild(o);
+    });
+
+    function getFiltered() {
+      const q = document.getElementById("rptSearch").value.trim().toLowerCase();
+      const d = deptSel.value;
+      const g = document.getElementById("rptGender").value;
+      const st = document.getElementById("rptStatus").value;
+      return staff.filter(
+        (s) =>
+          (!q || `${s.id} ${s.nameEn} ${s.nameKh || ""}`.toLowerCase().includes(q)) &&
+          (!d || s.department === d) &&
+          (!g || s.gender === g) &&
+          (!st || s.status === st)
+      );
+    }
+
+    function renderTable() {
+      const rows = getFiltered();
+      document.getElementById("rptCount").textContent = `Showing ${rows.length} of ${staff.length} records`;
+      document.getElementById("rptTableBody").innerHTML = rows
+        .map(
+          (s) => `
+          <tr>
+            <td><strong>${s.id}</strong></td>
+            <td>${s.nameEn}</td>
+            <td>${s.gender}</td>
+            <td>${s.category}</td>
+            <td>${s.department}</td>
+            <td>${s.position}</td>
+            <td>${s.startDate || "—"}</td>
+            <td><span class="badge ${s.status === "Active" ? "badge-active" : "badge-leave"}">${s.status}</span></td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    ["rptSearch", "rptDept", "rptGender", "rptStatus"].forEach((id) => {
+      document.getElementById(id).addEventListener(id === "rptSearch" ? "input" : "change", renderTable);
+    });
+
+    // 4. Export Filtered CSV (UTF-8 BOM for Khmer support in Excel)
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const rows = getFiltered();
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = ["Staff ID", "Name (EN)", "Name (KH)", "Gender", "Category", "Department", "Position", "Start Date", "Status"];
+      const lines = rows.map((s) => [s.id, s.nameEn, s.nameKh || "", s.gender, s.category, s.department, s.position, s.startDate || "", s.status].map(q).join(","));
+      const csv = "\uFEFF" + [header.map(q).join(","), ...lines].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `srprh-staff-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    // Sidebar mobile toggle
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    document.getElementById("sidebarToggle").addEventListener("click", () => { sidebar.classList.add("open"); backdrop.classList.add("show"); });
+    document.getElementById("sidebarClose").addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+    backdrop.addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+
+    renderTable();
+  </script>
+  <script src="js/rbac.js"></script>
+  <script src="js/reports-dept-filter.js"></script>
+  <script src="js/cloud-sync.js"></script>
+</body>
+</html>
