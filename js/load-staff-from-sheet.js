@@ -27,7 +27,7 @@
         body: JSON.stringify({ action: "listStaff", token: token }),
       });
       const data = await res.json();
-      if (!data.ok || !Array.isArray(data.staff) || data.staff.length === 0) return;
+      if (!data.ok || !Array.isArray(data.staff)) return;
 
       const normalized = data.staff.map(function (s) {
         const id = s.staffId || s.StaffID || s.id || "";
