@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Settings — SRPRH</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-hospital"></i></div>
+        <div class="brand-text"><span class="brand-name">SRPRH</span><span class="brand-subtitle">Staff Management</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li>
+          <li><a href="index.html#staffOverview" class="nav-link"><i class="fa-solid fa-users"></i><span>Staff Directory</span></a></li>
+          <li><a href="staff-add.html" class="nav-link"><i class="fa-solid fa-user-plus"></i><span>Add New Staff</span></a></li>
+        </ul>
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="reports.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a></li>
+          <li><a href="planning.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
+          <li><a href="performance.html" class="nav-link"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
+          <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+          <li><a href="settings.html" class="nav-link active"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div><h1 class="page-title">System Settings &amp; Backup</h1><span class="hospital-name">Siem Reap Provincial Referral Hospital (SRPRH)</span></div>
+        <div class="topbar-right"></div>
+      </header>
+
+      <main class="content">
+        <section class="card form-card">
+          <h3 class="form-section-title"><i class="fa-solid fa-sliders"></i> General Hospital Settings</h3>
+          <form id="settingsForm" class="form-grid">
+            <div class="field"><label for="setHospName">Hospital Name</label><input id="setHospName" class="form-control" value="Siem Reap Provincial Referral Hospital" /></div>
+            <div class="field"><label for="setAbbr">Abbreviation</label><input id="setAbbr" class="form-control" value="SRPRH" /></div>
+            <div class="field"><label for="setLicDays">License Expiry Warning (days)</label><input id="setLicDays" type="number" min="7" max="365" class="form-control" value="90" /></div>
+            <div class="field"><label for="setLang">Default Language</label><select id="setLang" class="form-control"><option value="en">English</option><option value="kh">ខ្មែរ (Khmer)</option></select></div>
+            <div class="field full"><button type="submit" class="btn btn-primary" style="width:fit-content;"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button></div>
+          </form>
+        </section>
+
+        <section class="card form-card">
+          <h3 class="form-section-title"><i class="fa-solid fa-database"></i> Local Data Backup &amp; Restore</h3>
+          <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem;">Export all browser-stored staff, training, license, performance, planning, and leave data as a JSON backup file.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+            <button type="button" class="btn btn-primary" id="btnBackupJson"><i class="fa-solid fa-download"></i> Download Full Backup (.json)</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              <i class="fa-solid fa-upload"></i> Restore Backup (.json)
+              <input type="file" id="restoreFile" accept=".json" hidden />
+            </label>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/rbac.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    const SET_KEY = "srprh_settings_v1";
+    const saved = JSON.parse(localStorage.getItem(SET_KEY) || "{}");
+    if (saved.hospitalName) document.getElementById("setHospName").value = saved.hospitalName;
+    if (saved.abbr) document.getElementById("setAbbr").value = saved.abbr;
+    if (saved.licenseDays) document.getElementById("setLicDays").value = saved.licenseDays;
+    if (saved.lang) document.getElementById("setLang").value = saved.lang;
+
+    document.getElementById("settingsForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const lang = document.getElementById("setLang").value;
+      localStorage.setItem(SET_KEY, JSON.stringify({
+        hospitalName: document.getElementById("setHospName").value.trim(),
+        abbr: document.getElementById("setAbbr").value.trim(),
+        licenseDays: Number(document.getElementById("setLicDays").value) || 90,
+        lang,
+      }));
+      localStorage.setItem("srprh_lang_v1", lang);
+      alert("Settings saved.");
+    });
+
+    document.getElementById("btnBackupJson").addEventListener("click", () => {
+      const dump = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("srprh_")) dump[k] = localStorage.getItem(k);
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
+      a.download = `srprh-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+
+    document.getElementById("restoreFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!confirm("Restore backup? Existing matching local records will be overwritten.")) return;
+          Object.entries(data).forEach(([k, v]) => {
+            if (k.startsWith("srprh_")) localStorage.setItem(k, v);
+          });
+          alert("Backup restored successfully!");
+          window.location.reload();
+        } catch {
+          alert("Invalid backup JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>

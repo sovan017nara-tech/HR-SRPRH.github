@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Planning — Staff Management System | SRPRH</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .chart-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
+    .chart-card h3 { font-size: 0.95rem; color: var(--navy); margin-bottom: 0.75rem; }
+    .chart-box { position: relative; height: 270px; }
+    .badge-shortage { background: #fee2e2; color: #991b1b; }
+    .badge-adequate { background: #dcfce7; color: #166534; }
+    .badge-above { background: #dbeafe; color: #1e40af; }
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); background: #f8fafc; }
+    @media print { .sidebar, .no-print { display: none !important; } .main-wrapper { margin-left: 0 !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-hospital"></i></div>
+        <div class="brand-text">
+          <span class="brand-name">SRPRH</span>
+          <span class="brand-subtitle">Staff Management</span>
+        </div>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li>
+          <li><a href="index.html#staffOverview" class="nav-link"><i class="fa-solid fa-users"></i><span>Staff Directory</span></a></li>
+          <li><a href="staff-add.html" class="nav-link"><i class="fa-solid fa-user-plus"></i><span>Add New Staff</span></a></li>
+        </ul>
+
+        <span class="nav-label">Employee Records</span>
+        <ul class="nav-list">
+          <li><a href="#education" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Education Background</span></a></li>
+          <li><a href="#family" class="nav-link"><i class="fa-solid fa-people-roof"></i><span>Family Information</span></a></li>
+          <li><a href="#development" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professional Development</span></a></li>
+          <li><a href="#license" class="nav-link"><i class="fa-solid fa-id-card-clip"></i><span>Professional License</span></a></li>
+        </ul>
+
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="reports.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a></li>
+          <li><a href="planning.html" class="nav-link active"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
+          <li><a href="performance.html" class="nav-link"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
+          <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+          <li><a href="#settings" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Siem Reap Provincial Referral Hospital</strong>
+        <span>Cambodia &bull; Step 7 Planning</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <button class="icon-btn menu-toggle" id="sidebarToggle" type="button" aria-label="Open menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 class="page-title">Staff Planning &amp; Workforce Management</h1>
+            <span class="hospital-name">Siem Reap Provincial Referral Hospital (SRPRH)</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" id="btnExportGap"><i class="fa-solid fa-file-csv"></i> Export Gap CSV</button>
+          <button type="button" class="btn btn-outline" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- KPI Summary Cards -->
+        <section class="summary-grid" id="planKpis"></section>
+
+        <!-- Actual vs Required Chart -->
+        <section class="chart-card">
+          <h3>Actual Active Staff vs. Required Staffing by Department</h3>
+          <div class="chart-box"><canvas id="gapChart"></canvas></div>
+        </section>
+
+        <!-- Staffing Requirements & Gap Analysis -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Department Staffing Requirements &amp; Gap Analysis</h3>
+              <p>Gap = Actual Active Staff &minus; Required Staff (counted by unique active Staff IDs)</p>
+            </div>
+          </div>
+          <form id="reqForm" class="plan-grid no-print">
+            <input type="text" id="reqDept" class="form-control" placeholder="Department *" required />
+            <input type="text" id="reqCat" class="form-control" placeholder="Category *" required />
+            <input type="number" id="reqNum" class="form-control" placeholder="Required *" min="0" required />
+            <input type="text" id="reqRef" class="form-control" placeholder="Approval Ref." />
+            <button type="submit" class="btn btn-primary">+ Add Requirement</button>
+          </form>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Category</th>
+                  <th>Required</th>
+                  <th>Actual Active</th>
+                  <th>Gap</th>
+                  <th>Status</th>
+                  <th>Approval Ref.</th>
+                  <th class="no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody id="reqBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Recruitment Plans -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Recruitment Planning</h3>
+              <p>Plan, prioritize, and track upcoming hiring requests</p>
+            </div>
+          </div>
+          <form id="planForm" class="plan-grid no-print">
+            <input type="text" id="plDept" class="form-control" placeholder="Department *" required />
+            <input type="text" id="plCat" class="form-control" placeholder="Category *" required />
+            <input type="number" id="plCount" class="form-control" placeholder="Needed *" min="1" required />
+            <input type="number" id="plYear" class="form-control" placeholder="Year *" min="2024" max="2040" value="2027" required />
+            <select id="plPriority" class="form-control">
+              <option value="High">Priority: High</option>
+              <option value="Medium" selected>Priority: Medium</option>
+              <option value="Low">Priority: Low</option>
+            </select>
+            <select id="plStatus" class="form-control">
+              <option>Planned</option>
+              <option>Submitted for Approval</option>
+              <option>Approved</option>
+              <option>Recruiting</option>
+              <option>Completed</option>
+              <option>Cancelled</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Add Plan</button>
+          </form>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Plan ID</th>
+                  <th>Department</th>
+                  <th>Category</th>
+                  <th>Needed</th>
+                  <th>Year</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th class="no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody id="planBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const REQ_KEY = "srprh_requirements_v1";
+    const PLAN_KEY = "srprh_plans_v1";
+    let gapChartInstance = null;
+
+    function loadList(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      localStorage.setItem(key, JSON.stringify(fallback));
+      return [...fallback];
+    }
+
+    const DEFAULT_REQS = [
+      { id: "REQ-1", department: "Surgery", category: "Medical Doctor", required: 2, ref: "MOH-2026-01" },
+      { id: "REQ-2", department: "Emergency Department", category: "Nurse", required: 3, ref: "MOH-2026-02" },
+      { id: "REQ-3", department: "Pediatrics", category: "Medical Doctor", required: 2, ref: "MOH-2026-03" },
+      { id: "REQ-4", department: "Obstetrics and Gynecology", category: "Midwife", required: 2, ref: "MOH-2026-04" },
+    ];
+
+    const DEFAULT_PLANS = [
+      { id: "RP-001", department: "Emergency Department", category: "Nurse", needed: 2, year: 2027, priority: "High", status: "Approved" },
+      { id: "RP-002", department: "Obstetrics and Gynecology", category: "Midwife", needed: 1, year: 2027, priority: "Medium", status: "Planned" },
+    ];
+
+    function getGapRows() {
+      const reqs = loadList(REQ_KEY, DEFAULT_REQS);
+      const active = StaffStore.getAll().filter((s) => s.status === "Active");
+      return reqs.map((r) => {
+        const actual = new Set(
+          active.filter((s) => s.department === r.department && s.category === r.category).map((s) => s.id)
+        ).size;
+        const gap = actual - Number(r.required || 0);
+        const status = gap < 0 ? "Staff Shortage" : gap > 0 ? "Above Required" : "Adequate";
+        const cls = gap < 0 ? "badge-shortage" : gap > 0 ? "badge-above" : "badge-adequate";
+        return { ...r, actual, gap, status, cls };
+      });
+    }
+
+    function renderAll() {
+      const gapRows = getGapRows();
+      const plans = loadList(PLAN_KEY, DEFAULT_PLANS);
+      const activeTotal = new Set(StaffStore.getAll().filter((s) => s.status === "Active").map((s) => s.id)).size;
+      const reqTotal = gapRows.reduce((n, r) => n + Number(r.required || 0), 0);
+      const totalGap = activeTotal - reqTotal;
+      const approvedPlans = plans.filter((p) => p.status === "Approved" || p.status === "Recruiting").length;
+
+      document.getElementById("planKpis").innerHTML = [
+        { label: "Total Required Staff", value: reqTotal, meta: `${gapRows.length} requirement lines`, icon: "fa-solid fa-clipboard-check", cls: "" },
+        { label: "Actual Active Staff", value: activeTotal, meta: "Unique active Staff IDs", icon: "fa-solid fa-user-check", cls: "teal" },
+        { label: "Total Staffing Gap", value: totalGap > 0 ? `+${totalGap}` : totalGap, meta: "Actual minus Required", icon: "fa-solid fa-scale-balanced", cls: totalGap < 0 ? "amber" : "blue" },
+        { label: "Approved Plans", value: approvedPlans, meta: `${plans.length} total recruitment plans`, icon: "fa-solid fa-user-plus", cls: "teal" },
+      ]
+        .map(
+          (c) => `
+          <article class="summary-card ${c.cls}">
+            <div>
+              <p class="summary-label">${c.label}</p>
+              <p class="summary-value">${c.value}</p>
+              <p class="summary-meta">${c.meta}</p>
+            </div>
+            <div class="summary-icon"><i class="${c.icon}"></i></div>
+          </article>`
+        )
+        .join("");
+
+      // Requirements Table
+      document.getElementById("reqBody").innerHTML = gapRows
+        .map(
+          (r) => `
+          <tr>
+            <td><strong>${r.department}</strong></td>
+            <td>${r.category}</td>
+            <td>${r.required}</td>
+            <td>${r.actual}</td>
+            <td><strong>${r.gap > 0 ? `+${r.gap}` : r.gap}</strong></td>
+            <td><span class="badge ${r.cls}">${r.status}</span></td>
+            <td>${r.ref || "—"}</td>
+            <td class="no-print"><button type="button" class="btn-del" onclick="delReq('${r.id}')">Delete</button></td>
+          </tr>`
+        )
+        .join("");
+
+      // Plans Table
+      document.getElementById("planBody").innerHTML = plans
+        .map(
+          (p) => `
+          <tr>
+            <td><strong>${p.id}</strong></td>
+            <td>${p.department}</td>
+            <td>${p.category}</td>
+            <td>${p.needed}</td>
+            <td>${p.year}</td>
+            <td>${p.priority}</td>
+            <td><span class="badge ${p.status === "Approved" || p.status === "Completed" ? "badge-adequate" : p.status === "Cancelled" ? "badge-shortage" : "badge-leave"}">${p.status}</span></td>
+            <td class="no-print"><button type="button" class="btn-del" onclick="delPlan('${p.id}')">Delete</button></td>
+          </tr>`
+        )
+        .join("");
+
+      // Chart
+      const depts = [...new Set(gapRows.map((r) => r.department))];
+      const reqByDept = depts.map((d) => gapRows.filter((r) => r.department === d).reduce((n, r) => n + Number(r.required || 0), 0));
+      const actByDept = depts.map((d) => gapRows.filter((r) => r.department === d).reduce((n, r) => n + r.actual, 0));
+
+      if (gapChartInstance) gapChartInstance.destroy();
+      gapChartInstance = new Chart(document.getElementById("gapChart"), {
+        type: "bar",
+        data: {
+          labels: depts,
+          datasets: [
+            { label: "Required", data: reqByDept, backgroundColor: "#0f2942", borderRadius: 5 },
+            { label: "Actual Active", data: actByDept, backgroundColor: "#0d9488", borderRadius: 5 },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+      });
+    }
+
+    function delReq(id) {
+      if (!confirm("Delete this requirement?")) return;
+      localStorage.setItem(REQ_KEY, JSON.stringify(loadList(REQ_KEY, DEFAULT_REQS).filter((x) => x.id !== id)));
+      renderAll();
+    }
+
+    function delPlan(id) {
+      if (!confirm("Delete this recruitment plan?")) return;
+      localStorage.setItem(PLAN_KEY, JSON.stringify(loadList(PLAN_KEY, DEFAULT_PLANS).filter((x) => x.id !== id)));
+      renderAll();
+    }
+
+    document.getElementById("reqForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const list = loadList(REQ_KEY, DEFAULT_REQS);
+      list.push({
+        id: `REQ-${Date.now()}`,
+        department: document.getElementById("reqDept").value.trim(),
+        category: document.getElementById("reqCat").value.trim(),
+        required: Number(document.getElementById("reqNum").value),
+        ref: document.getElementById("reqRef").value.trim(),
+      });
+      localStorage.setItem(REQ_KEY, JSON.stringify(list));
+      e.target.reset();
+      renderAll();
+    });
+
+    document.getElementById("planForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const list = loadList(PLAN_KEY, DEFAULT_PLANS);
+      list.push({
+        id: `RP-${String(list.length + 1).padStart(3, "0")}`,
+        department: document.getElementById("plDept").value.trim(),
+        category: document.getElementById("plCat").value.trim(),
+        needed: Number(document.getElementById("plCount").value),
+        year: Number(document.getElementById("plYear").value),
+        priority: document.getElementById("plPriority").value,
+        status: document.getElementById("plStatus").value,
+      });
+      localStorage.setItem(PLAN_KEY, JSON.stringify(list));
+      e.target.reset();
+      document.getElementById("plYear").value = "2027";
+      renderAll();
+    });
+
+    document.getElementById("btnExportGap").addEventListener("click", () => {
+      const rows = getGapRows();
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = ["Department", "Category", "Required", "Actual Active", "Gap", "Status", "Approval Ref"];
+      const lines = rows.map((r) => [r.department, r.category, r.required, r.actual, r.gap, r.status, r.ref || ""].map(q).join(","));
+      const csv = "\uFEFF" + [header.map(q).join(","), ...lines].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `srprh-gap-analysis-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    document.getElementById("sidebarToggle").addEventListener("click", () => { sidebar.classList.add("open"); backdrop.classList.add("show"); });
+    document.getElementById("sidebarClose").addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+    backdrop.addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+
+    renderAll();
+  </script>
+  <script src="js/rbac.js"></script>
+</body>
+</html>

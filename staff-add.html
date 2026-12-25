@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add New Staff — Staff Management System | SRPRH</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-hospital"></i></div>
+        <div class="brand-text">
+          <span class="brand-name">SRPRH</span>
+          <span class="brand-subtitle">Staff Management</span>
+        </div>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li>
+          <li><a href="index.html#staffOverview" class="nav-link"><i class="fa-solid fa-users"></i><span>Staff Directory</span></a></li>
+          <li><a href="staff-add.html" class="nav-link active"><i class="fa-solid fa-user-plus"></i><span>Add New Staff</span></a></li>
+        </ul>
+
+        <span class="nav-label">Employee Records</span>
+        <ul class="nav-list">
+          <li><a href="#education" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Education Background</span></a></li>
+          <li><a href="#family" class="nav-link"><i class="fa-solid fa-people-roof"></i><span>Family Information</span></a></li>
+          <li><a href="#development" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professional Development</span></a></li>
+          <li><a href="#license" class="nav-link"><i class="fa-solid fa-id-card-clip"></i><span>Professional License</span></a></li>
+        </ul>
+
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="planning.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
+          <li><a href="performance.html" class="nav-link"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
+          <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+          <li><a href="#settings" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Siem Reap Provincial Referral Hospital</strong>
+        <span>Cambodia &bull; Step 2 Registration</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-toggle" id="sidebarToggle" type="button" aria-label="Open menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 class="page-title">Add New Staff</h1>
+            <span class="hospital-name">Siem Reap Provincial Referral Hospital (SRPRH)</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Back to Dashboard</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <form id="staffForm" class="card form-card">
+          <!-- SECTION 1: BASIC INFORMATION -->
+          <div class="form-section">
+            <h2 class="form-section-title"><i class="fa-solid fa-id-card"></i> Section 1: Basic Information</h2>
+            <div class="photo-row">
+              <div class="photo-preview" id="photoPreview">
+                <i class="fa-regular fa-user"></i>
+              </div>
+              <div>
+                <label for="profilePhoto" class="field-label">Profile Photo (optional)</label>
+                <input type="file" id="profilePhoto" accept="image/*" class="form-control" />
+                <p class="field-hint">Max 1.5 MB (JPG or PNG). Stored locally in your browser.</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="staffId">Staff ID (Auto-generated)</label>
+                <input type="text" id="staffId" class="form-control" readonly />
+              </div>
+              <div class="field">
+                <label for="gender">Gender *</label>
+                <select id="gender" class="form-control" required>
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="firstNameEn">First Name (English) *</label>
+                <input type="text" id="firstNameEn" class="form-control" placeholder="e.g., Sothea" required />
+              </div>
+              <div class="field">
+                <label for="lastNameEn">Last Name (English) *</label>
+                <input type="text" id="lastNameEn" class="form-control" placeholder="e.g., Chan" required />
+              </div>
+              <div class="field">
+                <label for="fullNameKh">Full Name (Khmer)</label>
+                <input type="text" id="fullNameKh" class="form-control" placeholder="e.g., ចាន់ សុធា" />
+              </div>
+              <div class="field">
+                <label for="dob">Date of Birth</label>
+                <input type="date" id="dob" class="form-control" />
+              </div>
+              <div class="field">
+                <label for="nationalId">National ID Number</label>
+                <input type="text" id="nationalId" class="form-control" placeholder="e.g., 170123456" />
+              </div>
+              <div class="field">
+                <label for="phone">Phone Number *</label>
+                <input type="tel" id="phone" class="form-control" placeholder="e.g., +855 12 345 678" required />
+              </div>
+              <div class="field">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" class="form-control" placeholder="name@srprh.example.kh" />
+              </div>
+              <div class="field">
+                <label for="placeOfBirth">Place of Birth</label>
+                <input type="text" id="placeOfBirth" class="form-control" placeholder="Province / City" />
+              </div>
+              <div class="field full">
+                <label for="currentAddress">Current Address</label>
+                <input type="text" id="currentAddress" class="form-control" placeholder="Village, Sangkat, Krong Siem Reap" />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: WORKPLACE INFORMATION -->
+          <div class="form-section">
+            <h2 class="form-section-title"><i class="fa-solid fa-briefcase-medical"></i> Section 2: Workplace Information</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="category">Professional Category *</label>
+                <select id="category" class="form-control" required>
+                  <option value="">Select category</option>
+                  <option>Medical Doctor</option>
+                  <option>Nurse</option>
+                  <option>Midwife</option>
+                  <option>Pharmacist</option>
+                  <option>Medical Laboratory Professional</option>
+                  <option>Medical Imaging Professional</option>
+                  <option>Physiotherapist</option>
+                  <option>Administration</option>
+                  <option>Finance</option>
+                  <option>Technical Staff</option>
+                  <option>Support Staff</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="department">Department *</label>
+                <select id="department" class="form-control" required>
+                  <option value="">Select department</option>
+                  <option>Emergency Department</option>
+                  <option>Internal Medicine</option>
+                  <option>Surgery</option>
+                  <option>Pediatrics</option>
+                  <option>Obstetrics and Gynecology</option>
+                  <option>Outpatient Department</option>
+                  <option>Operating Theatre</option>
+                  <option>Intensive Care Unit</option>
+                  <option>Dialysis Unit</option>
+                  <option>Laboratory</option>
+                  <option>Medical Imaging</option>
+                  <option>Pharmacy</option>
+                  <option>Administration &amp; HR</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="position">Current Position *</label>
+                <input type="text" id="position" class="form-control" placeholder="e.g., Staff Nurse" required />
+              </div>
+              <div class="field">
+                <label for="employmentType">Employment Type *</label>
+                <select id="employmentType" class="form-control" required>
+                  <option value="Permanent">Permanent / បុគ្គលិកអចិន្ត្រៃយ៍</option>
+                  <option value="Contract">Contract / បុគ្គលិកកិច្ចសន្យា</option>
+                  <option value="Civil Servant">Civil Servant / បុគ្គលិករដ្ឋ</option>
+                  <option value="Temporary">Temporary / បណ្ដោះអាសន្ន</option>
+                  <option value="Part-time">Part-time / ក្រៅម៉ោង</option>
+                  <option value="Volunteer">Volunteer / ស្ម័គ្រចិត្ត</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="salaryGrade">Salary Grade (កាំប្រាក់)</label>
+                <input type="text" id="salaryGrade" name="salaryGrade" placeholder="e.g. ក.១.១, ខ.២.១, គ.១.១" />
+              </div>
+              <div class="field">
+                <label for="startDate">Employment Start Date *</label>
+                <input type="date" id="startDate" class="form-control" required />
+              </div>
+              <div class="field">
+                <label for="status">Employment Status *</label>
+                <select id="status" class="form-control" required>
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="workPhone">Workplace Phone / Extension</label>
+                <input type="text" id="workPhone" class="form-control" placeholder="e.g., 063 963 101 (Ext. 205)" />
+              </div>
+              <div class="field">
+                <label for="supervisor">Supervisor / Head of Department</label>
+                <input type="text" id="supervisor" class="form-control" placeholder="Supervisor name" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="reset" class="btn btn-outline">Reset Form</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Staff Record</button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/store.js"></script>
+  <script>
+    const staffIdInput = document.getElementById("staffId");
+    const photoInput = document.getElementById("profilePhoto");
+    const photoPreview = document.getElementById("photoPreview");
+    const form = document.getElementById("staffForm");
+    const toastEl = document.getElementById("toast");
+    let photoData = "";
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      clearTimeout(showToast.t);
+      showToast.t = setTimeout(() => { toastEl.hidden = true; }, 3000);
+    }
+
+    staffIdInput.value = StaffStore.generateNextId();
+
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        showToast("Image must be smaller than 1.5 MB.");
+        photoInput.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        photoData = e.target.result;
+        photoPreview.innerHTML = `<img src="${photoData}" alt="Preview" />`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const firstNameEn = document.getElementById("firstNameEn").value.trim();
+      const lastNameEn = document.getElementById("lastNameEn").value.trim();
+      const record = {
+        id: staffIdInput.value,
+        firstNameEn,
+        lastNameEn,
+        nameEn: `${firstNameEn} ${lastNameEn}`.trim(),
+        nameKh: document.getElementById("fullNameKh").value.trim(),
+        gender: document.getElementById("gender").value,
+        dob: document.getElementById("dob").value,
+        nationalId: document.getElementById("nationalId").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        placeOfBirth: document.getElementById("placeOfBirth").value.trim(),
+        currentAddress: document.getElementById("currentAddress").value.trim(),
+        photoData,
+        category: document.getElementById("category").value,
+        department: document.getElementById("department").value,
+        position: document.getElementById("position").value.trim(),
+        employmentType: document.getElementById("employmentType").value,
+        salaryGrade: document.getElementById("salaryGrade")?.value.trim() || "",
+        startDate: document.getElementById("startDate").value,
+        status: document.getElementById("status").value,
+        workPhone: document.getElementById("workPhone").value.trim(),
+        supervisor: document.getElementById("supervisor").value.trim(),
+        licenseDaysLeft: 365,
+      };
+      StaffStore.add(record);
+      showToast(`Saved ${record.id} — ${record.nameEn}!`);
+      form.reset();
+      photoData = "";
+      photoPreview.innerHTML = `<i class="fa-regular fa-user"></i>`;
+      staffIdInput.value = StaffStore.generateId();
+    });
+
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    document.getElementById("sidebarToggle").addEventListener("click", () => {
+      sidebar.classList.add("open");
+      backdrop.classList.add("show");
+    });
+    document.getElementById("sidebarClose").addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("show");
+    });
+    backdrop.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("show");
+    });
+  </script>
+  <script src="js/rbac.js"></script>
+  <script src="js/staff-add-direct.js"></script>
+</body>
+</html>
