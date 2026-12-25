@@ -3,7 +3,7 @@
    Automatically translates sidebar, topbar, tabs, headings, and buttons.
    ========================================================================== */
 (function () {
-  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyk9hX-_feiembom4DQdB7C8VQdZW_Twt4-7Q_ehxldRJxIl8wihU4I2t3lC8RhZdtgGQ/exec";
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbx4htBiTue6MjfFDWCHLv867hxQNbTNCIXYSZ38lOTavVOCUbR9_maQ0ScbAK8KCGLbcg/exec";
   window.GAS_API_URL = GAS_API_URL;
   const TOKEN_KEY = "srprh_session_token_v1";
   const USER_KEY = "srprh_session_user_v1";
