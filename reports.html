@@ -15,6 +15,12 @@
     .chart-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
     .chart-card h3 { font-size: 0.95rem; color: var(--navy); margin-bottom: 0.75rem; }
     .chart-box { position: relative; height: 260px; }
+    .rpt-num { text-align: center !important; }
+    .rpt-zero { color: #cbd5e1; }
+    .rpt-nonzero { font-weight: 700; color: #0d9488; background: #f0fdfa; }
+    .rpt-total td { background: #f1f5f9; font-weight: 700; color: #0f2942; }
+    .rpt-bar-wrap { width: 120px; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; }
+    .rpt-bar { height: 100%; background: #0d9488; }
     @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
     @media print { .sidebar, .no-print { display: none !important; } .main-wrapper { margin-left: 0 !important; } }
   </style>
@@ -115,6 +121,28 @@
           </div>
         </section>
 
+        <!-- Report by Profession -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3><i class="fa-solid fa-user-doctor"></i> Staff by Profession</h3>
+              <p>Filtered headcount and percentage by professional category</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="professionSummaryWrap"></div>
+        </section>
+
+        <!-- Department x Profession Matrix -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3><i class="fa-solid fa-table-cells"></i> Department &times; Profession Matrix</h3>
+              <p>Cross-table showing how many of each profession are in each department</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="matrixWrap"></div>
+        </section>
+
         <!-- Filterable Master Report Table -->
         <section class="card">
           <div class="card-header">
@@ -125,6 +153,7 @@
             <div class="filter-controls no-print">
               <input type="search" id="rptSearch" class="form-control" placeholder="Search ID or name..." />
               <select id="rptDept" class="form-control"><option value="">All Departments</option></select>
+              <select id="rptCat" class="form-control"><option value="">All Professions</option></select>
               <select id="rptGender" class="form-control">
                 <option value="">All Genders</option>
                 <option value="Male">Male</option>
@@ -238,8 +267,10 @@
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
     });
 
-    // 3. Filters & Table
+    // 3. Filters & Tables
     const deptSel = document.getElementById("rptDept");
+    const catSel = document.getElementById("rptCat");
+
     [...new Set(staff.map((s) => s.department).filter(Boolean))].sort().forEach((d) => {
       const o = document.createElement("option");
       o.value = d;
@@ -247,18 +278,88 @@
       deptSel.appendChild(o);
     });
 
+    [...new Set(staff.map((s) => s.category).filter(Boolean))].sort().forEach((c) => {
+      const o = document.createElement("option");
+      o.value = c;
+      o.textContent = c;
+      catSel.appendChild(o);
+    });
+
     function getFiltered() {
       const q = document.getElementById("rptSearch").value.trim().toLowerCase();
       const d = deptSel.value;
+      const c = catSel.value;
       const g = document.getElementById("rptGender").value;
       const st = document.getElementById("rptStatus").value;
       return staff.filter(
         (s) =>
           (!q || `${s.id} ${s.nameEn} ${s.nameKh || ""}`.toLowerCase().includes(q)) &&
           (!d || s.department === d) &&
+          (!c || s.category === c) &&
           (!g || s.gender === g) &&
           (!st || s.status === st)
       );
+    }
+
+    function renderProfessionAndMatrix(rows) {
+      const profWrap = document.getElementById("professionSummaryWrap");
+      const matrixWrap = document.getElementById("matrixWrap");
+      if (!rows.length) {
+        profWrap.innerHTML = `<p style="padding:1rem;color:#64748b;">No staff match the current filter.</p>`;
+        matrixWrap.innerHTML = `<p style="padding:1rem;color:#64748b;">No data to display.</p>`;
+        return;
+      }
+
+      // Profession Summary
+      const pCounts = {};
+      rows.forEach((s) => {
+        const p = s.category || "Unspecified";
+        pCounts[p] = (pCounts[p] || 0) + 1;
+      });
+      const pSorted = Object.entries(pCounts).sort((a, b) => b[1] - a[1]);
+      profWrap.innerHTML = `
+        <table class="data-table">
+          <thead><tr><th>Profession / Category</th><th class="rpt-num">Count</th><th class="rpt-num">% Share</th><th>Distribution</th></tr></thead>
+          <tbody>
+            ${pSorted.map(([p, n]) => {
+              const pct = ((n / rows.length) * 100).toFixed(1);
+              return `<tr><td>${p}</td><td class="rpt-num"><strong>${n}</strong></td><td class="rpt-num">${pct}%</td><td><span class="rpt-bar-wrap"><span class="rpt-bar" style="width:${pct}%"></span></span></td></tr>`;
+            }).join("")}
+            <tr class="rpt-total"><td>Total</td><td class="rpt-num">${rows.length}</td><td class="rpt-num">100.0%</td><td></td></tr>
+          </tbody>
+        </table>`;
+
+      // Department x Profession Matrix
+      const depts = [...new Set(rows.map((s) => s.department || "Unspecified"))].sort();
+      const profs = [...new Set(rows.map((s) => s.category || "Unspecified"))].sort();
+      const matrix = {};
+      const colTotals = {};
+      depts.forEach((d) => { matrix[d] = {}; });
+      profs.forEach((p) => { colTotals[p] = 0; });
+
+      rows.forEach((s) => {
+        const d = s.department || "Unspecified";
+        const p = s.category || "Unspecified";
+        matrix[d][p] = (matrix[d][p] || 0) + 1;
+        colTotals[p] = (colTotals[p] || 0) + 1;
+      });
+
+      matrixWrap.innerHTML = `
+        <table class="data-table">
+          <thead><tr><th>Department</th>${profs.map((p) => `<th class="rpt-num">${p}</th>`).join("")}<th class="rpt-num">Total</th></tr></thead>
+          <tbody>
+            ${depts.map((d) => {
+              let rowSum = 0;
+              const cells = profs.map((p) => {
+                const v = matrix[d][p] || 0;
+                rowSum += v;
+                return `<td class="rpt-num ${v ? "rpt-nonzero" : "rpt-zero"}">${v}</td>`;
+              }).join("");
+              return `<tr><td><strong>${d}</strong></td>${cells}<td class="rpt-num"><strong>${rowSum}</strong></td></tr>`;
+            }).join("")}
+            <tr class="rpt-total"><td>Total</td>${profs.map((p) => `<td class="rpt-num">${colTotals[p]}</td>`).join("")}<td class="rpt-num">${rows.length}</td></tr>
+          </tbody>
+        </table>`;
     }
 
     function renderTable() {
@@ -279,9 +380,10 @@
           </tr>`
         )
         .join("");
+      renderProfessionAndMatrix(rows);
     }
 
-    ["rptSearch", "rptDept", "rptGender", "rptStatus"].forEach((id) => {
+    ["rptSearch", "rptDept", "rptCat", "rptGender", "rptStatus"].forEach((id) => {
       document.getElementById(id).addEventListener(id === "rptSearch" ? "input" : "change", renderTable);
     });
 
@@ -308,6 +410,7 @@
     renderTable();
   </script>
   <script src="js/rbac.js"></script>
+  <script src="js/load-staff-from-sheet.js"></script>
   <script src="js/reports-dept-filter.js"></script>
 </body>
 </html>
