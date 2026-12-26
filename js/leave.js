@@ -1,3 +1,4 @@
+/* === js/leave.js (Clean Start — Synced with Google Sheet LeaveApplications) === */
 (function () {
   const KEYS = {
     leaves: "srprh_leaves_v1",
@@ -126,34 +127,11 @@
   }
 
   function seedIfEmpty() {
-    const yr = new Date().getFullYear();
-    if (!localStorage.getItem(KEYS.leaves)) {
-      write(KEYS.leaves, [
-        { id: "LV-0001", staffId: "SR-0003", staffName: "Dara Kem", department: "Pediatrics", leaveType: "Annual Leave", startDate: `${yr}-12-18`, endDate: `${yr}-12-22`, days: 5, reason: "Family holiday", appDate: `${yr}-12-01`, status: "Approved", approver: "Hospital Director", approvalDate: `${yr}-12-03`, remarks: "Coverage arranged", docName: "", deducted: true, deductedFromType: "Annual Leave" },
-        { id: "LV-0002", staffId: "SR-0002", staffName: "Chantha Meas", department: "Emergency Department", leaveType: "Sick Leave", startDate: `${yr}-12-24`, endDate: `${yr}-12-25`, days: 2, reason: "Medical rest", appDate: `${yr}-12-19`, status: "Pending", approver: "", approvalDate: "", remarks: "", docName: "med-note.pdf", deducted: false },
-      ]);
-    }
-    if (!localStorage.getItem(KEYS.balances)) {
-      write(KEYS.balances, [
-        { staffId: "SR-0001", year: yr, leaveType: "Annual Leave", entitlement: 18, carryForward: 2, taken: 3 },
-        { staffId: "SR-0002", year: yr, leaveType: "Annual Leave", entitlement: 18, carryForward: 0, taken: 4 },
-        { staffId: "SR-0003", year: yr, leaveType: "Annual Leave", entitlement: 18, carryForward: 1, taken: 5 },
-      ]);
-    }
-    if (!localStorage.getItem(KEYS.duties)) {
-      write(KEYS.duties, [
-        { id: "DT-0001", staffId: "SR-0001", department: "Surgery", date: `${yr}-12-21`, shiftType: "24-Hour Duty", notes: "On-call trauma" },
-        { id: "DT-0002", staffId: "SR-0002", department: "Emergency Department", date: `${yr}-12-21`, shiftType: "12-Hour Night Duty", notes: "Triage lead" },
-      ]);
-    }
-    if (!localStorage.getItem(KEYS.absences)) {
-      write(KEYS.absences, [
-        { id: "AB-0001", staffId: "SR-0005", department: "Laboratory", date: `${yr}-12-15`, category: "Late Arrival", reason: "Traffic delay", docName: "", reportedBy: "Lab Supervisor", verification: "Verified", remarks: "Arrived 25 mins late" },
-      ]);
-    }
-    if (!localStorage.getItem(KEYS.audit)) {
-      write(KEYS.audit, [{ time: new Date().toLocaleString("en-US"), user: "HR Administrator", action: "System Initialized", entityId: "STEP-9", details: "Seeded leave, balance, duty, and absence stores." }]);
-    }
+    if (!localStorage.getItem(KEYS.leaves)) write(KEYS.leaves, []);
+    if (!localStorage.getItem(KEYS.balances)) write(KEYS.balances, []);
+    if (!localStorage.getItem(KEYS.duties)) write(KEYS.duties, []);
+    if (!localStorage.getItem(KEYS.absences)) write(KEYS.absences, []);
+    if (!localStorage.getItem(KEYS.audit)) write(KEYS.audit, []);
   }
 
   function renderProfileTabs(staffId) {
