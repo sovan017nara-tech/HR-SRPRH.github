@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Profile — Staff Management System | SRPRH</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-hospital"></i></div>
+        <div class="brand-text">
+          <span class="brand-name">SRPRH</span>
+          <span class="brand-subtitle">Staff Management</span>
+        </div>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li>
+          <li><a href="index.html#staffOverview" class="nav-link"><i class="fa-solid fa-users"></i><span>Staff Directory</span></a></li>
+          <li><a href="staff-add.html" class="nav-link"><i class="fa-solid fa-user-plus"></i><span>Add New Staff</span></a></li>
+        </ul>
+
+        <span class="nav-label">Employee Records</span>
+        <ul class="nav-list">
+          <li><a href="staff-profile.html?id=SR-0001&tab=education" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Education Background</span></a></li>
+          <li><a href="staff-profile.html?id=SR-0001&tab=family" class="nav-link"><i class="fa-solid fa-people-roof"></i><span>Family Information</span></a></li>
+          <li><a href="staff-profile.html?id=SR-0001&tab=training" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professional Development</span></a></li>
+          <li><a href="staff-profile.html?id=SR-0001&tab=licenses" class="nav-link"><i class="fa-solid fa-id-card-clip"></i><span>Professional License</span></a></li>
+        </ul>
+
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="reports.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a></li>
+          <li><a href="planning.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
+          <li><a href="performance.html" class="nav-link"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
+          <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+          <li><a href="settings.html" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Siem Reap Provincial Referral Hospital</strong>
+        <span>Cambodia &bull; Staff Profile</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <button class="icon-btn menu-toggle" id="sidebarToggle" type="button" aria-label="Open menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 class="page-title">Individual Staff Profile</h1>
+            <span class="hospital-name">Siem Reap Provincial Referral Hospital (SRPRH)</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-outline" onclick="window.print()">
+            <i class="fa-solid fa-print"></i> Print Profile
+          </button>
+          <a href="index.html" class="btn btn-primary">
+            <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+          </a>
+        </div>
+      </header>
+
+      <main class="content" id="profileContent"></main>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/development.js"></script>
+  <script src="js/performance.js"></script>
+  <script src="js/rbac.js"></script>
+  <script>
+    function esc(val) {
+      return String(val ?? "—")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function calcServiceLength(startDate) {
+      if (!startDate) return "Not recorded";
+      const start = new Date(startDate);
+      if (isNaN(start)) return "Not recorded";
+      const now = new Date();
+      let years = now.getFullYear() - start.getFullYear();
+      let months = now.getMonth() - start.getMonth();
+      if (months < 0) { years--; months += 12; }
+      if (years < 0) return "Upcoming";
+      return `${years} year(s), ${months} month(s)`;
+    }
+
+    function getInitials(name) {
+      return String(name || "?")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0].toUpperCase())
+        .join("");
+    }
+
+    function renderProfile() {
+      const container = document.getElementById("profileContent");
+      if (typeof StaffStore === "undefined") {
+        container.innerHTML = `<div class="card form-card"><p>Could not load js/store.js.</p></div>`;
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const staffId = params.get("id") || "SR-0001";
+      const staff = StaffStore.getAll().find((s) => s.id === staffId) || StaffStore.getAll()[0];
+
+      if (!staff) {
+        container.innerHTML = `
+          <div class="card form-card" style="text-align:center;">
+            <h2 style="color:var(--navy);margin-bottom:0.5rem;">No Staff Records Found</h2>
+            <a href="staff-add.html" class="btn btn-primary">Add New Staff</a>
+          </div>`;
+        return;
+      }
+
+      const fullName = staff.nameEn || `${staff.firstNameEn || ""} ${staff.lastNameEn || ""}`.trim();
+      const avatarHtml = staff.photoData
+        ? `<img src="${staff.photoData}" alt="${esc(fullName)}" />`
+        : esc(getInitials(fullName));
+      const badgeCls = staff.status === "Active" ? "badge-active" : "badge-leave";
+
+      container.innerHTML = `
+        <section class="card profile-header-card">
+          <div class="profile-avatar-lg">${avatarHtml}</div>
+          <div class="profile-header-info">
+            <div class="profile-title-row">
+              <h2>${esc(fullName)}</h2>
+              <span class="badge ${badgeCls}">${esc(staff.status)}</span>
+            </div>
+            ${staff.nameKh ? `<p class="profile-name-kh">${esc(staff.nameKh)}</p>` : ""}
+            <p class="profile-meta">
+              <strong>${esc(staff.id)}</strong> &bull;
+              ${esc(staff.category)} &bull;
+              ${esc(staff.position)} &bull;
+              ${esc(staff.department)}
+            </p>
+          </div>
+        </section>
+
+        <div class="profile-tabs no-print" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="overview">Overview</button>
+          <button type="button" class="tab-btn" data-tab="personal">Personal</button>
+          <button type="button" class="tab-btn" data-tab="workplace">Workplace</button>
+          <button type="button" class="tab-btn" data-tab="education">Education</button>
+          <button type="button" class="tab-btn" data-tab="family">Family</button>
+          <button type="button" class="tab-btn" data-tab="history">Work History</button>
+          <button type="button" class="tab-btn" data-tab="training">Training &amp; CPD</button>
+          <button type="button" class="tab-btn" data-tab="licenses">Licenses</button>
+          <button type="button" class="tab-btn" data-tab="performance">Performance</button>
+        </div>
+
+        <section class="card form-card tab-panel active" id="tab-overview">
+          <h3 class="form-section-title"><i class="fa-solid fa-circle-info"></i> Profile Overview</h3>
+          <div class="info-grid">
+            <div class="info-item"><span>Staff ID</span><strong>${esc(staff.id)}</strong></div>
+            <div class="info-item"><span>Department</span><strong>${esc(staff.department)}</strong></div>
+            <div class="info-item"><span>Current Position</span><strong>${esc(staff.position)}</strong></div>
+            <div class="info-item"><span>Employment Type</span><strong>${esc(staff.employmentType)}</strong></div>
+            <div class="info-item"><span>Start Date</span><strong>${esc(staff.startDate)}</strong></div>
+            <div class="info-item"><span>Length of Service</span><strong>${esc(calcServiceLength(staff.startDate))}</strong></div>
+          </div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-personal">
+          <h3 class="form-section-title"><i class="fa-solid fa-id-card"></i> Personal Information</h3>
+          <div class="info-grid">
+            <div class="info-item"><span>First Name (EN)</span><strong>${esc(staff.firstNameEn || fullName.split(" ")[0])}</strong></div>
+            <div class="info-item"><span>Last Name (EN)</span><strong>${esc(staff.lastNameEn || fullName.split(" ").slice(1).join(" "))}</strong></div>
+            <div class="info-item"><span>Full Name (Khmer)</span><strong>${esc(staff.nameKh)}</strong></div>
+            <div class="info-item"><span>Gender</span><strong>${esc(staff.gender)}</strong></div>
+            <div class="info-item"><span>Date of Birth</span><strong>${esc(staff.dob)}</strong></div>
+            <div class="info-item"><span>National ID</span><strong>${esc(staff.nationalId)}</strong></div>
+            <div class="info-item"><span>Phone Number</span><strong>${esc(staff.phone)}</strong></div>
+            <div class="info-item"><span>Email</span><strong>${esc(staff.email)}</strong></div>
+            <div class="info-item"><span>Place of Birth</span><strong>${esc(staff.placeOfBirth)}</strong></div>
+            <div class="info-item full"><span>Current Address</span><strong>${esc(staff.currentAddress)}</strong></div>
+          </div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-workplace">
+          <h3 class="form-section-title"><i class="fa-solid fa-briefcase-medical"></i> Workplace Information</h3>
+          <div class="info-grid">
+            <div class="info-item"><span>Professional Category</span><strong>${esc(staff.category)}</strong></div>
+            <div class="info-item"><span>Department</span><strong>${esc(staff.department)}</strong></div>
+            <div class="info-item"><span>Current Position</span><strong>${esc(staff.position)}</strong></div>
+            <div class="info-item"><span>Employment Type</span><strong>${esc(staff.employmentType)}</strong></div>
+            <div class="info-item"><span>Start Date</span><strong>${esc(staff.startDate)}</strong></div>
+            <div class="info-item"><span>Employment Status</span><strong>${esc(staff.status)}</strong></div>
+            <div class="info-item"><span>Workplace Phone / Ext.</span><strong>${esc(staff.workPhone)}</strong></div>
+            <div class="info-item"><span>Supervisor / Head of Dept.</span><strong>${esc(staff.supervisor)}</strong></div>
+            <div class="info-item"><span>Salary Grade (កាំប្រាក់)</span><strong>${esc(staff.salaryGrade || "—")}</strong></div>
+          </div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-education">
+          <h3 class="form-section-title"><i class="fa-solid fa-graduation-cap"></i> Education Background</h3>
+          <form id="eduForm" class="inline-form no-print">
+            <select id="eduLevel" class="form-control" required>
+              <option value="">Education Level *</option>
+              <option>High School</option>
+              <option>Certificate</option>
+              <option>Diploma</option>
+              <option>Associate Degree</option>
+              <option>Bachelor's Degree</option>
+              <option>Master's Degree</option>
+              <option>Doctoral Degree</option>
+            </select>
+            <input type="text" id="eduMajor" class="form-control" placeholder="Major / Field" />
+            <input type="text" id="eduInst" class="form-control" placeholder="Institution *" required />
+            <input type="number" id="eduYear" class="form-control" placeholder="Grad Year" min="1950" max="2035" />
+            <input type="text" id="eduCert" class="form-control" placeholder="Certificate No." />
+            <input type="text" id="eduRemarks" class="form-control" placeholder="Remarks" />
+            <button type="submit" class="btn btn-primary">+ Add Education</button>
+          </form>
+          <div id="eduList" class="history-list"></div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-family">
+          <h3 class="form-section-title"><i class="fa-solid fa-people-roof"></i> Family Information</h3>
+          <form id="famForm" class="inline-form no-print">
+            <input type="text" id="famName" class="form-control" placeholder="Full Name *" required />
+            <select id="famRel" class="form-control" required>
+              <option value="">Relationship *</option>
+              <option>Spouse</option>
+              <option>Child</option>
+              <option>Father</option>
+              <option>Mother</option>
+              <option>Sibling</option>
+              <option>Other</option>
+            </select>
+            <select id="famGender" class="form-control">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+            <input type="date" id="famDob" class="form-control" />
+            <input type="tel" id="famPhone" class="form-control" placeholder="Phone Number" />
+            <select id="famEmergency" class="form-control">
+              <option value="No">Emergency: No</option>
+              <option value="Yes">Emergency: Yes</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Add Family</button>
+          </form>
+          <div id="famList" class="history-list"></div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-history">
+          <h3 class="form-section-title"><i class="fa-solid fa-clock-rotate-left"></i> Workplace History</h3>
+          <form id="workHistForm" class="inline-form no-print">
+            <input type="text" id="whDept" class="form-control" placeholder="Department *" required />
+            <input type="text" id="whPos" class="form-control" placeholder="Position *" required />
+            <select id="whType" class="form-control">
+              <option>Permanent</option>
+              <option>Contract</option>
+              <option>Temporary</option>
+            </select>
+            <input type="date" id="whStart" class="form-control" required />
+            <input type="date" id="whEnd" class="form-control" />
+            <input type="text" id="whRemarks" class="form-control" placeholder="Remarks" />
+            <button type="submit" class="btn btn-primary">+ Add History</button>
+          </form>
+          <div id="workHistList" class="history-list"></div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-training">
+          <h3 class="form-section-title"><i class="fa-solid fa-chalkboard-user"></i> Professional Development &amp; Training</h3>
+          <form id="trainingForm" class="inline-form no-print">
+            <input type="text" id="trTitle" class="form-control" placeholder="Training Title *" required />
+            <select id="trCategory" class="form-control" required>
+              <option value="">Category *</option>
+              <option>Training Course</option>
+              <option>Workshop</option>
+              <option>Seminar</option>
+              <option>Conference</option>
+              <option>Short Course</option>
+              <option>Continuing Professional Development (CPD)</option>
+              <option>Online Training</option>
+              <option>Overseas Training</option>
+            </select>
+            <input type="text" id="trOrg" class="form-control" placeholder="Organizer" />
+            <input type="text" id="trLoc" class="form-control" placeholder="Location" />
+            <input type="date" id="trStart" class="form-control" required />
+            <input type="date" id="trEnd" class="form-control" />
+            <input type="number" id="trCpd" class="form-control" placeholder="CPD Points" min="0" />
+            <input type="text" id="trCert" class="form-control" placeholder="Certificate No." />
+            <input type="text" id="trRemarks" class="form-control" placeholder="Remarks" />
+            <button type="submit" class="btn btn-primary">+ Add Training</button>
+          </form>
+          <div id="trainingList" class="history-list"></div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-licenses">
+          <h3 class="form-section-title"><i class="fa-solid fa-id-card-clip"></i> Professional Licenses (90-Day Monitoring)</h3>
+          <form id="licenseForm" class="inline-form no-print">
+            <input type="text" id="licType" class="form-control" placeholder="License Type *" required />
+            <input type="text" id="licNumber" class="form-control" placeholder="License Number *" required />
+            <input type="text" id="licAuthority" class="form-control" placeholder="Issuing Authority" />
+            <input type="date" id="licIssue" class="form-control" />
+            <input type="date" id="licExpiry" class="form-control" required />
+            <input type="text" id="licRemarks" class="form-control" placeholder="Remarks" />
+            <button type="submit" class="btn btn-primary">+ Add License</button>
+          </form>
+          <div id="licenseList" class="history-list"></div>
+        </section>
+
+        <section class="card form-card tab-panel" id="tab-performance">
+          <h3 class="form-section-title"><i class="fa-solid fa-award"></i> Performance Evaluation &amp; IDP</h3>
+          <div id="perfProfileContainer"></div>
+        </section>
+      `;
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+        });
+      });
+
+      if (window.SRPRH_History) {
+        SRPRH_History.renderAll();
+        SRPRH_History.bindForms();
+      }
+      if (window.SRPRH_Dev) {
+        SRPRH_Dev.renderAll();
+        SRPRH_Dev.bindForms();
+      }
+      if (window.SRPRH_Perf) {
+        SRPRH_Perf.renderProfileTab(staff.id);
+      }
+
+      const initialTab = params.get("tab");
+      if (initialTab) {
+        const tabBtn = document.querySelector(`.tab-btn[data-tab="${initialTab}"]`);
+        if (tabBtn) tabBtn.click();
+      }
+    }
+
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    document.getElementById("sidebarToggle").addEventListener("click", () => {
+      sidebar.classList.add("open");
+      backdrop.classList.add("show");
+    });
+    document.getElementById("sidebarClose").addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("show");
+    });
+    backdrop.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("show");
+    });
+
+    document.addEventListener("DOMContentLoaded", renderProfile);
+  </script>
+  <script src="js/documents.js"></script>
+  <script src="js/profile-sheets.js"></script>
+</body>
+</html>

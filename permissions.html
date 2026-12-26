@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roles &amp; Permissions — SRPRH</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><div class="brand-logo"><i class="fa-solid fa-hospital"></i></div><div class="brand-text"><span class="brand-name">SRPRH</span><span class="brand-subtitle">Staff Management</span></div></div>
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list"><li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li></ul>
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link active"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div><h1 class="page-title">Role &amp; Permission Matrix</h1><span class="hospital-name">Enforced Server-Side in Google Apps Script</span></div>
+        <div class="topbar-right"></div>
+      </header>
+      <main class="content">
+        <section class="card">
+          <div class="card-header">
+            <select id="roleSelect" class="form-control"></select>
+            <button type="button" class="btn btn-primary" id="savePermsBtn">Save Permissions</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Module</th><th>View</th><th>Add</th><th>Edit</th><th>Delete</th></tr></thead>
+              <tbody id="permsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/rbac.js"></script>
+  <script>
+    const R = window.SRPRH_RBAC;
+    let allRoles = [], modules = [];
+
+    function drawMatrix() {
+      const roleName = document.getElementById("roleSelect").value;
+      const role = allRoles.find((r) => r.roleName === roleName);
+      if (!role) return;
+      document.getElementById("permsBody").innerHTML = modules.map((m) => {
+        const p = role.permissions[m] || {};
+        return `<tr>
+          <td><strong>${m}</strong></td>
+          <td><input type="checkbox" data-m="${m}" data-k="view" ${p.view ? "checked" : ""}></td>
+          <td><input type="checkbox" data-m="${m}" data-k="add" ${p.add ? "checked" : ""}></td>
+          <td><input type="checkbox" data-m="${m}" data-k="edit" ${p.edit ? "checked" : ""}></td>
+          <td><input type="checkbox" data-m="${m}" data-k="delete" ${p.delete ? "checked" : ""}></td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function load() {
+      const res = await R.api({ action: "listRoles" });
+      if (!res.ok) return alert(res.error);
+      allRoles = res.roles;
+      modules = res.modules;
+      const sel = document.getElementById("roleSelect");
+      sel.innerHTML = allRoles.map((r) => `<option>${r.roleName}</option>`).join("");
+      sel.onchange = drawMatrix;
+      drawMatrix();
+    }
+
+    document.getElementById("savePermsBtn").onclick = async () => {
+      const roleName = document.getElementById("roleSelect").value;
+      const perms = {};
+      modules.forEach((m) => (perms[m] = { view: false, add: false, edit: false, delete: false }));
+      document.querySelectorAll("#permsBody input[type=checkbox]").forEach((cb) => {
+        perms[cb.dataset.m][cb.dataset.k] = cb.checked;
+      });
+      const res = await R.api({ action: "saveRolePermissions", roleName, permissions: perms });
+      alert(res.ok ? `Saved permissions for ${roleName}.` : res.error);
+    };
+
+    load();
+  </script>
+</body>
+</html>

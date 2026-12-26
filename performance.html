@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Performance Management — SRPRH</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .role-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem 1rem; font-size: 0.84rem; }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .chart-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
+    .chart-card h3 { font-size: 0.94rem; color: var(--navy); margin-bottom: 0.65rem; }
+    .chart-box { position: relative; height: 250px; }
+    .badge-above { background: #dbeafe; color: #1e40af; }
+    .criteria-box { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; background: #f8fafc; }
+    .criteria-box h4 { font-size: 0.86rem; color: var(--navy); margin-bottom: 0.45rem; }
+    .criteria-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.25rem 0; font-size: 0.82rem; }
+    .criteria-row select { width: 145px; }
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0.6rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); background: #f8fafc; }
+    .kpi-6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 1rem; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    @media print { .sidebar, .no-print { display: none !important; } .main-wrapper { margin-left: 0 !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-hospital"></i></div>
+        <div class="brand-text">
+          <span class="brand-name">SRPRH</span>
+          <span class="brand-subtitle">Staff Management</span>
+        </div>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-label">Main Menu</span>
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link"><i class="fa-solid fa-table-columns"></i><span>Dashboard</span></a></li>
+          <li><a href="index.html#staffOverview" class="nav-link"><i class="fa-solid fa-users"></i><span>Staff Directory</span></a></li>
+          <li><a href="staff-add.html" class="nav-link"><i class="fa-solid fa-user-plus"></i><span>Add New Staff</span></a></li>
+        </ul>
+
+        <span class="nav-label">Employee Records</span>
+        <ul class="nav-list">
+          <li><a href="#education" class="nav-link"><i class="fa-solid fa-graduation-cap"></i><span>Education Background</span></a></li>
+          <li><a href="#family" class="nav-link"><i class="fa-solid fa-people-roof"></i><span>Family Information</span></a></li>
+          <li><a href="#development" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professional Development</span></a></li>
+          <li><a href="#license" class="nav-link"><i class="fa-solid fa-id-card-clip"></i><span>Professional License</span></a></li>
+        </ul>
+
+        <span class="nav-label">Administration</span>
+        <ul class="nav-list">
+          <li><a href="reports.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a></li>
+          <li><a href="planning.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
+          <li><a href="performance.html" class="nav-link active"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
+          <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
+          <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
+          <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
+          <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
+          <li><a href="#settings" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Siem Reap Provincial Referral Hospital</strong>
+        <span>Cambodia &bull; Step 8 Performance</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <button class="icon-btn menu-toggle" id="sidebarToggle" type="button" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+          <div>
+            <h1 class="page-title">Staff Performance &amp; Evaluation</h1>
+            <span class="hospital-name">Siem Reap Provincial Referral Hospital (SRPRH)</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-outline" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Demo Role-Based Access Bar -->
+        <div class="role-bar no-print">
+          <span><i class="fa-solid fa-shield-halved" style="color:var(--teal);"></i> Demo RBAC: Finalized evaluations are read-only for non-HR roles. Production requires backend auth.</span>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <label for="roleSel"><strong>Active Role:</strong></label>
+            <select id="roleSel" class="form-control">
+              <option>HR Administrator</option>
+              <option>Department Head</option>
+              <option>Evaluator</option>
+              <option>Staff Member</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="profile-tabs no-print">
+          <button type="button" class="tab-btn active" data-tab="dashboard">Dashboard &amp; Charts</button>
+          <button type="button" class="tab-btn" data-tab="evaluations">Evaluations &amp; Workflow</button>
+          <button type="button" class="tab-btn" data-tab="periods">Periods &amp; Rules</button>
+          <button type="button" class="tab-btn" data-tab="idp">Development Plans (IDP)</button>
+          <button type="button" class="tab-btn" data-tab="reports">Reports &amp; Exports</button>
+          <button type="button" class="tab-btn" data-tab="audit">Audit Log</button>
+        </div>
+
+        <!-- TAB 1: Dashboard -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <section class="kpi-6" id="perfKpis"></section>
+          <section class="charts-grid" style="margin-top:1rem;">
+            <div class="chart-card"><h3>Performance Rating Distribution</h3><div class="chart-box"><canvas id="distChart"></canvas></div></div>
+            <div class="chart-card"><h3>Average Score by Department</h3><div class="chart-box"><canvas id="deptAvgChart"></canvas></div></div>
+            <div class="chart-card"><h3>Average Score by Category</h3><div class="chart-box"><canvas id="catAvgChart"></canvas></div></div>
+            <div class="chart-card"><h3>Evaluation Completion by Period</h3><div class="chart-box"><canvas id="trendChart"></canvas></div></div>
+          </section>
+        </section>
+
+        <!-- TAB 2: Evaluations & Workflow -->
+        <section class="tab-panel" id="tab-evaluations">
+          <section class="card form-card no-print" id="evalFormCard" style="margin-bottom:1rem;">
+            <h3 class="form-section-title"><i class="fa-solid fa-clipboard-check"></i> New / Complete Staff Evaluation</h3>
+            <form id="evalForm">
+              <div class="form-grid" style="margin-bottom:1rem;">
+                <div class="field"><label for="evStaff">Staff Member *</label><select id="evStaff" class="form-control" required></select></div>
+                <div class="field"><label for="evPeriod">Evaluation Period *</label><select id="evPeriod" class="form-control" required></select></div>
+                <div class="field"><label for="evEvaluator">Evaluator *</label><input id="evEvaluator" class="form-control" placeholder="Evaluator name" required /></div>
+                <div class="field"><label for="evDate">Evaluation Date *</label><input type="date" id="evDate" class="form-control" required /></div>
+              </div>
+              <div id="criteriaContainer"></div>
+              <div class="form-grid">
+                <div class="field"><label for="evStrengths">Strengths</label><input id="evStrengths" class="form-control" /></div>
+                <div class="field"><label for="evImprove">Areas for Improvement</label><input id="evImprove" class="form-control" /></div>
+                <div class="field"><label for="evRec">Recommendations</label><input id="evRec" class="form-control" /></div>
+                <div class="field"><label for="evComments">Confidential Comments</label><input id="evComments" class="form-control" /></div>
+              </div>
+              <div class="form-actions">
+                <strong id="liveScorePreview" style="margin-right:auto;color:var(--navy);align-self:center;">Average Score: —</strong>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Draft Evaluation</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h3>Evaluation Records &amp; Workflow</h3>
+              <p>Draft &rarr; Submitted &rarr; Dept Review &rarr; Finalized (read-only)</p>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Eval ID</th><th>Staff</th><th>Period</th><th>Department</th><th>Score</th><th>Rating</th><th>Workflow Status</th><th class="no-print">Actions</th></tr>
+                </thead>
+                <tbody id="evalTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 3: Periods & Scoring Thresholds -->
+        <section class="tab-panel" id="tab-periods">
+          <section class="card" style="margin-bottom:1rem;">
+            <div class="card-header"><h3>Evaluation Periods</h3></div>
+            <form id="periodForm" class="plan-grid no-print">
+              <input id="perName" class="form-control" placeholder="Period Name *" required />
+              <input type="date" id="perStart" class="form-control" required />
+              <input type="date" id="perEnd" class="form-control" required />
+              <select id="perStatus" class="form-control"><option>Open</option><option>Closed</option></select>
+              <button type="submit" class="btn btn-primary">+ Create Period</button>
+            </form>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>ID</th><th>Name</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+                <tbody id="periodBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card form-card">
+            <h3 class="form-section-title"><i class="fa-solid fa-sliders"></i> Scoring Scale &amp; Rating Thresholds</h3>
+            <p style="font-size:0.84rem;color:var(--muted);margin-bottom:0.75rem;">5 = Excellent, 4 = Very Good, 3 = Good, 2 = Needs Improvement, 1 = Unsatisfactory, N/A = Excluded from average. Clinical domain (E) is auto-set to N/A for non-clinical categories.</p>
+            <div id="thresholdDisplay" class="info-grid"></div>
+          </section>
+        </section>
+
+        <!-- TAB 4: Individual Development Plans -->
+        <section class="tab-panel" id="tab-idp">
+          <section class="card">
+            <div class="card-header"><h3>Individual Development Plans (IDP)</h3></div>
+            <form id="idpForm" class="plan-grid no-print">
+              <select id="idpEval" class="form-control" required></select>
+              <input id="idpGap" class="form-control" placeholder="Performance Gap *" required />
+              <input id="idpObj" class="form-control" placeholder="Objective *" required />
+              <input id="idpTrain" class="form-control" placeholder="Required Training" />
+              <input id="idpOwner" class="form-control" placeholder="Responsible Person" />
+              <input type="date" id="idpStart" class="form-control" />
+              <input type="date" id="idpTarget" class="form-control" required />
+              <select id="idpStatus" class="form-control"><option>Planned</option><option>In Progress</option><option>Completed</option></select>
+              <button type="submit" class="btn btn-primary">+ Add IDP</button>
+            </form>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>ID</th><th>Staff</th><th>Eval ID</th><th>Gap / Objective</th><th>Training</th><th>Target</th><th>Status</th><th class="no-print">Action</th></tr></thead>
+                <tbody id="idpBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 5: Reports & Exports -->
+        <section class="tab-panel" id="tab-reports">
+          <section class="card">
+            <div class="card-header">
+              <div><h3 id="perfRptTitle">Annual Performance Evaluation Report</h3><p id="perfRptMeta"></p></div>
+              <div class="filter-controls no-print">
+                <select id="perfRptType" class="form-control">
+                  <option value="individual">Individual Staff Performance Report</option>
+                  <option value="department">Department Performance Report</option>
+                  <option value="category">Professional Category Performance Report</option>
+                  <option value="annual" selected>Annual Performance Evaluation Report</option>
+                  <option value="completion">Evaluation Completion Report</option>
+                  <option value="idp">Individual Development Plan Progress Report</option>
+                </select>
+                <button type="button" class="btn btn-primary" id="btnXlsx">Excel</button>
+                <button type="button" class="btn btn-outline" id="btnCsv">CSV</button>
+                <button type="button" class="btn btn-outline" id="btnPdf">PDF</button>
+                <button type="button" class="btn btn-outline" onclick="window.print()">Print</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead id="perfRptHead"></thead>
+                <tbody id="perfRptBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- TAB 6: Audit Log -->
+        <section class="tab-panel" id="tab-audit">
+          <section class="card">
+            <div class="card-header"><h3>Performance Module Audit Log</h3></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>User / Role</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+                <tbody id="auditBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/performance.js"></script>
+  <script>
+    const P = window.SRPRH_Perf;
+    const charts = {};
+    const esc = P.esc;
+
+    document.getElementById("roleSel").value = P.getRole();
+    document.getElementById("roleSel").addEventListener("change", (e) => {
+      P.setRole(e.target.value);
+      renderAll();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${t}`));
+        if (t === "dashboard") renderDashboard();
+      });
+    });
+
+    function buildCriteriaForm() {
+      const staffId = document.getElementById("evStaff").value;
+      const st = StaffStore.getAll().find((s) => s.id === staffId);
+      const clinicalOk = st ? P.isClinicalRelevant(st.category) : true;
+      const wrap = document.getElementById("criteriaContainer");
+      wrap.innerHTML = P.getSettings().domains.map((d) => {
+        const autoNA = d.clinicalOnly && !clinicalOk;
+        return `<div class="criteria-box">
+          <h4>${d.id}. ${esc(d.name)} ${autoNA ? '<span class="badge badge-leave">Auto N/A (Non-clinical role)</span>' : ""}</h4>
+          ${d.criteria.map((c) => `
+            <div class="criteria-row">
+              <span>${esc(c)}</span>
+              <select class="form-control score-select" data-key="${esc(d.id + ':' + c)}">
+                <option value="NA" ${autoNA ? "selected" : ""}>N/A</option>
+                <option value="5">5 - Excellent</option>
+                <option value="4" ${!autoNA ? "selected" : ""}>4 - Very Good</option>
+                <option value="3">3 - Good</option>
+                <option value="2">2 - Needs Improvement</option>
+                <option value="1">1 - Unsatisfactory</option>
+              </select>
+            </div>`).join("")}
+        </div>`;
+      }).join("");
+
+      const updateLive = () => {
+        const obj = {};
+        document.querySelectorAll(".score-select").forEach((s) => (obj[s.dataset.key] = s.value));
+        const avg = P.calcAverage(obj);
+        const r = P.getRating(avg);
+        document.getElementById("liveScorePreview").textContent = `Average Score: ${avg.toFixed(2)} (${r.label})`;
+      };
+      document.querySelectorAll(".score-select").forEach((s) => s.addEventListener("change", updateLive));
+      updateLive();
+    }
+
+    function renderDashboard() {
+      const staff = StaffStore.getAll();
+      const evals = P.read(P.KEYS.evals, []);
+      const idps = P.read(P.KEYS.idps, []);
+      const evalStaffCount = new Set(evals.map((e) => e.staffId)).size;
+      const rate = staff.length ? ((evalStaffCount / staff.length) * 100).toFixed(0) : 0;
+      const pending = evals.filter((e) => e.status !== "Finalized").length;
+      const avg = evals.length ? (evals.reduce((n, e) => n + Number(e.overallScore || 0), 0) / evals.length).toFixed(2) : "0.00";
+      const needImp = evals.filter((e) => Number(e.overallScore) < 2.5).length;
+      const activeIdps = idps.filter((p) => p.status !== "Completed").length;
+
+      document.getElementById("perfKpis").innerHTML = [
+        { label: "Total Staff Evaluated", value: evalStaffCount, icon: "fa-solid fa-users", cls: "" },
+        { label: "Completion Rate", value: `${rate}%`, icon: "fa-solid fa-chart-line", cls: "teal" },
+        { label: "Pending Evaluations", value: pending, icon: "fa-solid fa-hourglass-half", cls: "amber" },
+        { label: "Avg. Performance Score", value: avg, icon: "fa-solid fa-star", cls: "blue" },
+        { label: "Requiring Improvement", value: needImp, icon: "fa-solid fa-triangle-exclamation", cls: "amber" },
+        { label: "Active Dev. Plans", value: activeIdps, icon: "fa-solid fa-list-check", cls: "teal" },
+      ].map((k) => `<article class="summary-card ${k.cls}"><div><p class="summary-label">${k.label}</p><p class="summary-value">${k.value}</p></div><div class="summary-icon"><i class="${k.icon}"></i></div></article>`).join("");
+
+      const draw = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); };
+      const countBy = (arr, fn) => { const m = new Map(); arr.forEach((x) => { const k = fn(x) || "Other"; m.set(k, (m.get(k) || 0) + 1); }); return m; };
+      const avgBy = (arr, fn) => {
+        const m = new Map();
+        arr.forEach((x) => { const k = fn(x) || "Other"; if (!m.has(k)) m.set(k, []); m.get(k).push(Number(x.overallScore || 0)); });
+        return { labels: [...m.keys()], vals: [...m.values()].map((vs) => Number((vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(2))) };
+      };
+
+      const dMap = countBy(evals, (e) => e.rating);
+      draw("distChart", { type: "doughnut", data: { labels: [...dMap.keys()], datasets: [{ data: [...dMap.values()], backgroundColor: ["#0d9488", "#2563eb", "#d97706", "#ef4444", "#64748b"] }] }, options: { responsive: true, maintainAspectRatio: false } });
+
+      const dep = avgBy(evals, (e) => e.department);
+      draw("deptAvgChart", { type: "bar", data: { labels: dep.labels, datasets: [{ label: "Avg Score", data: dep.vals, backgroundColor: "#0f2942", borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 5 } } } });
+
+      const cat = avgBy(evals, (e) => e.category);
+      draw("catAvgChart", { type: "bar", data: { labels: cat.labels, datasets: [{ label: "Avg Score", data: cat.vals, backgroundColor: "#0d9488", borderRadius: 5 }] }, options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, scales: { x: { min: 0, max: 5 } } } });
+
+      const per = countBy(evals, (e) => e.periodId);
+      draw("trendChart", { type: "bar", data: { labels: [...per.keys()], datasets: [{ label: "Evaluations", data: [...per.values()], backgroundColor: "#2563eb", borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    }
+
+    function advanceEval(id, nextStatus) {
+      const role = P.getRole();
+      const evals = P.read(P.KEYS.evals, []);
+      const ev = evals.find((x) => x.id === id);
+      if (!ev) return;
+      if (ev.status === "Finalized" && role !== "HR Administrator") return alert("Finalized evaluations are read-only.");
+      ev.status = nextStatus;
+      P.write(P.KEYS.evals, evals);
+      P.logAudit(`Status -> ${nextStatus}`, id, `Updated by ${role}`);
+      renderAll();
+    }
+
+    function getReportData(type) {
+      const evals = P.read(P.KEYS.evals, []);
+      const idps = P.read(P.KEYS.idps, []);
+      const staff = StaffStore.getAll();
+      if (type === "idp") return { title: "Individual Development Plan Progress Report", headers: ["IDP ID", "Staff ID", "Eval ID", "Gap", "Objective", "Training", "Target", "Status"], rows: idps.map((p) => [p.id, p.staffId, p.evaluationId, p.gap, p.objective, p.training, p.targetDate, p.status]) };
+      if (type === "completion") return { title: "Evaluation Completion Report", headers: ["Staff ID", "Name", "Department", "Evaluations Logged", "Status"], rows: staff.map((s) => { const c = evals.filter((e) => e.staffId === s.id).length; return [s.id, s.nameEn, s.department, c, c > 0 ? "Evaluated" : "Pending"]; }) };
+      if (type === "department" || type === "category") {
+        const key = type === "department" ? "department" : "category";
+        const m = new Map();
+        evals.forEach((e) => { const k = e[key] || "Other"; if (!m.has(k)) m.set(k, []); m.get(k).push(Number(e.overallScore || 0)); });
+        return { title: `${type === "department" ? "Department" : "Professional Category"} Performance Report`, headers: [key.toUpperCase(), "Evaluations", "Average Score", "Rating"], rows: [...m.entries()].map(([k, vs]) => { const a = (vs.reduce((x, y) => x + y, 0) / vs.length).toFixed(2); return [k, vs.length, a, P.getRating(a).label]; }) };
+      }
+      return { title: type === "individual" ? "Individual Staff Performance Report" : "Annual Performance Evaluation Report", headers: ["Eval ID", "Staff ID", "Period", "Department", "Category", "Evaluator", "Score", "Rating", "Status"], rows: evals.map((e) => [e.id, e.staffId, e.periodId, e.department, e.category, e.evaluator, e.overallScore, e.rating, e.status]) };
+    }
+
+    function renderReport() {
+      const r = getReportData(document.getElementById("perfRptType").value);
+      document.getElementById("perfRptTitle").textContent = r.title;
+      document.getElementById("perfRptMeta").textContent = `Generated: ${new Date().toLocaleString("en-US")} • Rows: ${r.rows.length}`;
+      document.getElementById("perfRptHead").innerHTML = `<tr>${r.headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>`;
+      document.getElementById("perfRptBody").innerHTML = r.rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+    }
+
+    function renderAll() {
+      const role = P.getRole();
+      const staff = StaffStore.getAll();
+      const periods = P.read(P.KEYS.periods, []);
+      const evals = P.read(P.KEYS.evals, []).filter((e) => role !== "Staff Member" || e.status === "Finalized");
+      const idps = P.read(P.KEYS.idps, []);
+
+      document.getElementById("evalFormCard").style.display = role === "Staff Member" ? "none" : "block";
+      document.getElementById("evStaff").innerHTML = staff.map((s) => `<option value="${esc(s.id)}">${esc(s.id)} — ${esc(s.nameEn)} (${esc(s.category)})</option>`).join("");
+      document.getElementById("evPeriod").innerHTML = periods.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.status)})</option>`).join("");
+      document.getElementById("idpEval").innerHTML = evals.map((e) => `<option value="${esc(e.id)}">${esc(e.id)} — ${esc(e.staffId)} (${esc(e.rating)})</option>`).join("");
+
+      buildCriteriaForm();
+
+      document.getElementById("evalTableBody").innerHTML = evals.map((e) => {
+        const st = StaffStore.getAll().find((s) => s.id === e.staffId);
+        const r = P.getRating(e.overallScore);
+        let btns = "";
+        if (e.status === "Draft" && role !== "Staff Member") btns = `<button class="btn-del" style="background:#dbeafe;color:#1d4ed8;" onclick="advanceEval('${e.id}','Submitted')">Submit</button>`;
+        else if (e.status === "Submitted" && (role === "Department Head" || role === "HR Administrator")) btns = `<button class="btn-del" style="background:#fef3c7;color:#92400e;" onclick="advanceEval('${e.id}','Dept Review')">Review</button>`;
+        else if (e.status === "Dept Review" && role === "HR Administrator") btns = `<button class="btn-del" style="background:#dcfce7;color:#166534;" onclick="advanceEval('${e.id}','Finalized')">Finalize</button>`;
+        else if (e.status === "Finalized") btns = `<span class="badge badge-active">Read-Only</span>`;
+        return `<tr><td><strong>${esc(e.id)}</strong></td><td>${esc(e.staffId)} — ${esc(st?.nameEn || "")}</td><td>${esc(e.periodId)}</td><td>${esc(e.department)}</td><td><strong>${esc(e.overallScore)}</strong></td><td><span class="badge ${r.cls}">${esc(e.rating)}</span></td><td>${esc(e.status)}</td><td class="no-print">${btns}</td></tr>`;
+      }).join("");
+
+      document.getElementById("periodBody").innerHTML = periods.map((p) => `<tr><td><strong>${esc(p.id)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.startDate)}</td><td>${esc(p.endDate)}</td><td>${esc(p.status)}</td></tr>`).join("");
+      document.getElementById("thresholdDisplay").innerHTML = P.getSettings().thresholds.map((t) => `<div class="info-item"><span>${esc(t.label)}</span><strong>&ge; ${t.min.toFixed(2)}</strong></div>`).join("");
+      document.getElementById("idpBody").innerHTML = idps.map((p) => `<tr><td><strong>${esc(p.id)}</strong></td><td>${esc(p.staffId)}</td><td>${esc(p.evaluationId)}</td><td><strong>${esc(p.gap)}</strong><br><small>${esc(p.objective)}</small></td><td>${esc(p.training)}</td><td>${esc(p.targetDate)}</td><td>${esc(p.status)}</td><td class="no-print"><button class="btn-del" onclick="delIdp('${p.id}')">Delete</button></td></tr>`).join("");
+      document.getElementById("auditBody").innerHTML = P.read(P.KEYS.audit, []).map((l) => `<tr><td>${esc(l.time)}</td><td>${esc(l.user)}</td><td>${esc(l.action)}</td><td>${esc(l.entityId)}</td><td>${esc(l.details)}</td></tr>`).join("");
+
+      renderDashboard();
+      renderReport();
+    }
+
+    function delIdp(id) {
+      if (!confirm("Delete this IDP?")) return;
+      P.write(P.KEYS.idps, P.read(P.KEYS.idps, []).filter((x) => x.id !== id));
+      P.logAudit("IDP Deleted", id, "Removed from tracking");
+      renderAll();
+    }
+
+    document.getElementById("evStaff").addEventListener("change", buildCriteriaForm);
+    document.getElementById("perfRptType").addEventListener("change", renderReport);
+
+    document.getElementById("evalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const staffId = document.getElementById("evStaff").value;
+      const st = StaffStore.getAll().find((s) => s.id === staffId);
+      const scores = {};
+      document.querySelectorAll(".score-select").forEach((s) => (scores[s.dataset.key] = s.value));
+      const overallScore = P.calcAverage(scores);
+      const rating = P.getRating(overallScore).label;
+      const evals = P.read(P.KEYS.evals, []);
+      const id = `EV-${String(evals.length + 1).padStart(4, "0")}`;
+      evals.push({
+        id, staffId, periodId: document.getElementById("evPeriod").value,
+        department: st?.department || "", category: st?.category || "",
+        evaluator: document.getElementById("evEvaluator").value.trim(),
+        date: document.getElementById("evDate").value,
+        status: "Draft", scores, overallScore, rating,
+        strengths: document.getElementById("evStrengths").value.trim(),
+        improvements: document.getElementById("evImprove").value.trim(),
+        recommendations: document.getElementById("evRec").value.trim(),
+        comments: document.getElementById("evComments").value.trim(),
+      });
+      P.write(P.KEYS.evals, evals);
+      P.logAudit("Evaluation Created", id, `${staffId} scored ${overallScore} (${rating})`);
+      e.target.reset();
+      renderAll();
+    });
+
+    document.getElementById("periodForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const list = P.read(P.KEYS.periods, []);
+      const id = `PER-${String(Date.now()).slice(-5)}`;
+      list.push({ id, name: document.getElementById("perName").value.trim(), startDate: document.getElementById("perStart").value, endDate: document.getElementById("perEnd").value, status: document.getElementById("perStatus").value });
+      P.write(P.KEYS.periods, list);
+      P.logAudit("Period Created", id, document.getElementById("perName").value.trim());
+      e.target.reset();
+      renderAll();
+    });
+
+    document.getElementById("idpForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const evalId = document.getElementById("idpEval").value;
+      const ev = P.read(P.KEYS.evals, []).find((x) => x.id === evalId);
+      const list = P.read(P.KEYS.idps, []);
+      const id = `IDP-${String(list.length + 1).padStart(4, "0")}`;
+      list.push({ id, staffId: ev?.staffId || "", evaluationId: evalId, gap: document.getElementById("idpGap").value.trim(), objective: document.getElementById("idpObj").value.trim(), training: document.getElementById("idpTrain").value.trim(), responsible: document.getElementById("idpOwner").value.trim(), startDate: document.getElementById("idpStart").value, targetDate: document.getElementById("idpTarget").value, status: document.getElementById("idpStatus").value });
+      P.write(P.KEYS.idps, list);
+      P.logAudit("IDP Created", id, `Linked to ${evalId}`);
+      e.target.reset();
+      renderAll();
+    });
+
+    document.getElementById("btnCsv").addEventListener("click", () => {
+      const r = getReportData(document.getElementById("perfRptType").value);
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = "\uFEFF" + [r.headers.map(q).join(","), ...r.rows.map((row) => row.map(q).join(","))].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `srprh-performance-report.csv`;
+      a.click();
+    });
+    document.getElementById("btnXlsx").addEventListener("click", () => {
+      const r = getReportData(document.getElementById("perfRptType").value);
+      if (!window.XLSX) return alert("Excel library unavailable offline.");
+      const ws = XLSX.utils.aoa_to_sheet([[r.title], [], r.headers, ...r.rows]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Performance");
+      XLSX.writeFile(wb, "srprh-performance-report.xlsx");
+    });
+    document.getElementById("btnPdf").addEventListener("click", () => {
+      const r = getReportData(document.getElementById("perfRptType").value);
+      if (!window.jspdf) return window.print();
+      const doc = new window.jspdf.jsPDF({ orientation: "landscape" });
+      doc.text(`SRPRH — ${r.title}`, 14, 16);
+      doc.autoTable({ startY: 24, head: [r.headers], body: r.rows });
+      doc.save("srprh-performance-report.pdf");
+    });
+
+    document.getElementById("evDate").value = new Date().toISOString().slice(0, 10);
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    document.getElementById("sidebarToggle").addEventListener("click", () => { sidebar.classList.add("open"); backdrop.classList.add("show"); });
+    document.getElementById("sidebarClose").addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+    backdrop.addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+
+    renderAll();
+  </script>
+  <script src="js/rbac.js"></script>
+</body>
+</html>
