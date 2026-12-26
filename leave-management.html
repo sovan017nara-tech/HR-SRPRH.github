@@ -18,6 +18,7 @@
     .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 0.6rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); background: #f8fafc; }
     .kpi-6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 1rem; }
     .btn-sm { border: none; border-radius: 6px; padding: 0.3rem 0.55rem; font-size: 0.74rem; font-weight: 600; cursor: pointer; margin-right: 0.25rem; }
+    .lv-date-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
     @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
     @media print { .sidebar, .no-print { display: none !important; } .main-wrapper { margin-left: 0 !important; } }
   </style>
@@ -68,7 +69,7 @@
 
       <main class="content">
         <div class="role-bar no-print">
-          <span><i class="fa-solid fa-shield-halved" style="color:var(--teal);"></i> Only HR Administrator / Department Head / Manager can approve leave. Approved leave auto-deducts once.</span>
+          <span><i class="fa-solid fa-shield-halved" style="color:var(--teal);"></i> Only HR Administrator / Department Head / Manager can approve leave. Synced to Google Sheet <strong>LeaveApplications</strong>.</span>
           <div style="display:flex;align-items:center;gap:0.5rem;">
             <label for="lvRoleSel"><strong>Active Role:</strong></label>
             <select id="lvRoleSel" class="form-control">
@@ -93,6 +94,39 @@
         <!-- TAB 1: DASHBOARD -->
         <section class="tab-panel active" id="tab-dash">
           <section class="kpi-6" id="lvKpis"></section>
+
+          <!-- NEW: Staff on Leave Today / by Selected Date -->
+          <section class="card" style="margin-top:1rem;">
+            <div class="card-header">
+              <div>
+                <h3><i class="fa-solid fa-user-clock" style="color:#2563eb;"></i> Staff on Leave &mdash; <span id="lvOnDateCount">0</span> Staff</h3>
+                <p id="lvOnDateLabel">Approved staff on leave on selected date</p>
+              </div>
+              <div class="lv-date-bar no-print">
+                <label for="lvCheckDate" style="font-size:0.84rem;font-weight:600;">Select Date:</label>
+                <input type="date" id="lvCheckDate" class="form-control" style="width:auto;" />
+                <button type="button" class="btn btn-outline" id="lvBtnToday">Today</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Leave ID</th>
+                    <th>Staff ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Leave Type</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="lvOnDateBody"></tbody>
+              </table>
+            </div>
+          </section>
+
           <section class="charts-grid" style="margin-top:1rem;">
             <div class="chart-card"><h3>Leave Applications by Type</h3><div class="chart-box"><canvas id="lvTypeChart"></canvas></div></div>
             <div class="chart-card"><h3>Leave Days by Department</h3><div class="chart-box"><canvas id="lvDeptChart"></canvas></div></div>
@@ -244,10 +278,90 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="js/store.js"></script>
   <script src="js/leave.js"></script>
+  <script src="js/rbac.js"></script>
   <script>
     const L = window.SRPRH_Leave;
     const esc = L.esc;
     const charts = {};
+    const GAS_URL = window.GAS_API_URL || "https://script.google.com/macros/s/AKfycbyk9hX-_feiembom4DQdB7C8VQdZW_Twt4-7Q_ehxldRJxIl8wihU4I2t3lC8RhZdtgGQ/exec";
+
+    function getToken() {
+      try { return sessionStorage.getItem("srprh_session_token_v1") || ""; } catch (e) { return ""; }
+    }
+
+    async function callLeaveApi(action, payload) {
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ action, token: getToken() }, payload || {})),
+      });
+      return res.json();
+    }
+
+    async function syncLeavesFromSheet() {
+      try {
+        const data = await callLeaveApi("listLeaves");
+        if (data && data.ok && Array.isArray(data.leaves)) {
+          const mapped = data.leaves.map((r) => ({
+            id: r.LeaveID || "",
+            staffId: r.StaffID || "",
+            staffName: r.StaffName || "",
+            department: r.Department || "",
+            leaveType: r.LeaveType || "",
+            startDate: r.StartDate || "",
+            endDate: r.EndDate || "",
+            days: Number(r.Days || 0),
+            status: r.Status || "Pending",
+            reason: r.Reason || "",
+            approver: r.UpdatedBy || "",
+            deducted: r.Status === "Approved",
+          }));
+          if (mapped.length > 0) {
+            L.write(L.KEYS.leaves, mapped);
+            renderAll();
+          }
+        }
+      } catch (e) {
+        console.warn("Could not sync leaves from Google Sheet:", e.message);
+      }
+    }
+
+    function saveLeaveToSheet(lv) {
+      callLeaveApi("saveLeave", { leave: lv }).catch((e) => console.warn("saveLeave error:", e.message));
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const checkDateInput = document.getElementById("lvCheckDate");
+    checkDateInput.value = todayStr;
+    checkDateInput.addEventListener("change", renderOnDateList);
+    document.getElementById("lvBtnToday").addEventListener("click", () => {
+      checkDateInput.value = todayStr;
+      renderOnDateList();
+    });
+
+    function renderOnDateList() {
+      const selDate = checkDateInput.value || todayStr;
+      const leaves = L.read(L.KEYS.leaves, []);
+      const onLeave = leaves.filter((l) => l.status === "Approved" && l.startDate <= selDate && l.endDate >= selDate);
+      document.getElementById("lvOnDateCount").textContent = onLeave.length;
+      document.getElementById("lvOnDateLabel").textContent =
+        selDate === todayStr
+          ? `Approved staff on leave today (${selDate})`
+          : `Approved staff on leave on ${selDate}`;
+      document.getElementById("lvOnDateBody").innerHTML = onLeave.length
+        ? onLeave.map((l) => `
+            <tr>
+              <td><strong>${esc(l.id)}</strong></td>
+              <td>${esc(l.staffId)}</td>
+              <td>${esc(l.staffName)}</td>
+              <td>${esc(l.department)}</td>
+              <td>${esc(l.leaveType)}</td>
+              <td>${esc(l.startDate)}</td>
+              <td>${esc(l.endDate)}</td>
+              <td><span class="badge badge-active">${esc(l.status)}</span></td>
+            </tr>`).join("")
+        : `<tr><td colspan="8" style="text-align:center;color:#64748b;padding:1rem;">No approved staff on leave on ${esc(selDate)}.</td></tr>`;
+    }
 
     document.getElementById("lvRoleSel").value = L.getRole();
     document.getElementById("lvRoleSel").addEventListener("change", (e) => { L.setRole(e.target.value); renderAll(); });
@@ -280,6 +394,7 @@
         L.recalcAndSaveBalance(lv);
       }
       L.write(L.KEYS.leaves, list);
+      saveLeaveToSheet(lv);
       L.logAudit(`Leave -> ${next}`, id, `${lv.staffId} (${lv.leaveType}, ${lv.days}d)`);
       renderAll();
     }
@@ -305,8 +420,7 @@
       const leaves = L.read(L.KEYS.leaves, []);
       const absences = L.read(L.KEYS.absences, []);
       const duties = L.read(L.KEYS.duties, []);
-      const today = new Date().toISOString().slice(0, 10);
-      const onLeaveNow = new Set(leaves.filter((l) => l.status === "Approved" && l.startDate <= today && l.endDate >= today).map((l) => l.staffId)).size;
+      const onLeaveNow = new Set(leaves.filter((l) => l.status === "Approved" && l.startDate <= todayStr && l.endDate >= todayStr).map((l) => l.staffId)).size;
 
       document.getElementById("lvKpis").innerHTML = [
         { label: "Total Leave Apps", value: leaves.length, icon: "fa-solid fa-envelope-open-text", cls: "" },
@@ -316,6 +430,8 @@
         { label: "On Leave Today", value: onLeaveNow, icon: "fa-solid fa-user-clock", cls: "blue" },
         { label: "Absence Records", value: absences.length, icon: "fa-solid fa-user-slash", cls: "" },
       ].map((k) => `<article class="summary-card ${k.cls}"><div><p class="summary-label">${k.label}</p><p class="summary-value">${k.value}</p></div><div class="summary-icon"><i class="${k.icon}"></i></div></article>`).join("");
+
+      renderOnDateList();
 
       const draw = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); };
       const sumBy = (arr, kfn, vfn) => { const m = new Map(); arr.forEach((x) => { const k = kfn(x) || "Other"; m.set(k, (m.get(k) || 0) + vfn(x)); }); return m; };
@@ -383,8 +499,10 @@
       if (L.hasApprovedLeaveOverlap(staffId, startDate, endDate)) return alert("This staff member already has an overlapping leave request.");
       const list = L.read(L.KEYS.leaves, []);
       const id = `LV-${String(list.length + 1).padStart(4, "0")}`;
-      list.push({ id, staffId, staffName: st?.nameEn || "", department: st?.department || "", leaveType: document.getElementById("lvType").value, startDate, endDate, days, reason: document.getElementById("lvReason").value.trim(), docName: document.getElementById("lvDoc").value.trim(), appDate: new Date().toISOString().slice(0, 10), status: "Pending", approver: "", approvalDate: "", remarks: "", deducted: false });
+      const newLv = { id, staffId, staffName: st?.nameEn || "", department: st?.department || "", leaveType: document.getElementById("lvType").value, startDate, endDate, days, reason: document.getElementById("lvReason").value.trim(), docName: document.getElementById("lvDoc").value.trim(), appDate: new Date().toISOString().slice(0, 10), status: "Pending", approver: "", approvalDate: "", remarks: "", deducted: false };
+      list.push(newLv);
       L.write(L.KEYS.leaves, list);
+      saveLeaveToSheet(newLv);
       L.logAudit("Leave Submitted", id, `${staffId} (${days}d)`);
       e.target.reset();
       renderAll();
@@ -464,11 +582,11 @@
     const sidebar = document.getElementById("sidebar");
     const backdrop = document.getElementById("sidebarBackdrop");
     document.getElementById("sidebarToggle").addEventListener("click", () => { sidebar.classList.add("open"); backdrop.classList.add("show"); });
-    document.getElementById("sidebarClose").addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+    document.getElementById("sidebarClose").addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.add("show"); });
     backdrop.addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
 
     renderAll();
+    syncLeavesFromSheet();
   </script>
-  <script src="js/rbac.js"></script>
 </body>
 </html>
