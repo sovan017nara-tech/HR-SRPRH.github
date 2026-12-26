@@ -368,7 +368,7 @@
       email: s.email || "",
       placeOfBirth: s.placeOfBirth || "",
       address: s.address || s.currentAddress || "",
-      maritalStatus: s.maritalStatus || "",
+      maritalStatus: s.maritalStatus || s.MaritalStatus || "",
     };
 
     const wData = {
