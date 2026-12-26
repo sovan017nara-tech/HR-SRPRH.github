@@ -117,6 +117,7 @@
     },
     { key: "workPhone", label: "Workplace Phone / ទូរស័ព្ទកន្លែងធ្វើការ", type: "text" },
     { key: "supervisor", label: "Supervisor / ប្រធានផ្នែក", type: "text" },
+    { key: "HospitalStaffID", label: "Hospital Staff ID / អត្តលេខមន្ត្រី", type: "text", placeholder: "e.g. SRPRH-1234" },
   ];
 
   const LIST_SECTIONS = {
