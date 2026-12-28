@@ -383,5 +383,24 @@
   </script>
   <script src="js/documents.js"></script>
   <script src="js/profile-sheets.js"></script>
+  <script>
+    (function () {
+      function syncTopAvatar() {
+        var img = document.getElementById("psPhotoPreview");
+        var avatar = document.querySelector(".profile-avatar-lg");
+        if (!img || !avatar || !img.src) return;
+        if (img.src.indexOf("http") === -1 && img.src.indexOf("data:image") === -1) return;
+        var existing = avatar.querySelector("img");
+        if (existing && existing.src === img.src) return;
+        avatar.style.overflow = "hidden";
+        avatar.style.padding = "0";
+        avatar.innerHTML =
+          '<img src="' + img.src + '" alt="Profile Photo" ' +
+          'style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">';
+      }
+      setInterval(syncTopAvatar, 500);
+      document.addEventListener("DOMContentLoaded", syncTopAvatar);
+    })();
+  </script>
 </body>
 </html>
