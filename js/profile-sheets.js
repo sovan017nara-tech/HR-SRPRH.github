@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Single Staff Tab + Photo Upload + HospitalStaffID + DropdownLists + 5 List Tabs) === */
+/* === js/profile-sheets.js (Single Staff Tab + Top Avatar + Photo Upload + HospitalStaffID + DropdownLists + 5 List Tabs) === */
 (function () {
   "use strict";
 
@@ -224,6 +224,16 @@
     }
   }
 
+  function updateTopAvatar(photoUrl) {
+    if (!photoUrl) return;
+    const avatar = document.querySelector(".profile-avatar, .avatar-lg, .avatar, #profileAvatar");
+    if (avatar) {
+      avatar.innerHTML = '<img src="' + esc(photoUrl) + '" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />';
+      avatar.style.overflow = "hidden";
+      avatar.style.padding = "0";
+    }
+  }
+
   function hidePersonalAndWorkplaceTabs() {
     document.querySelectorAll("button, a").forEach(function (el) {
       const txt = el.textContent.trim().toLowerCase();
@@ -330,6 +340,7 @@
     const fullName = String(s.nameEn || s.fullName || s.name || "").trim();
     const parts = fullName ? fullName.split(/\s+/) : [];
     const currentPhotoUrl = s.PhotoURL || s.photoUrl || s.photoData || "";
+    updateTopAvatar(currentPhotoUrl);
 
     const pData = {
       staffId: staffId,
@@ -412,6 +423,7 @@
             allLocal[li].photoUrl = res.photoUrl;
             localStorage.setItem("srprh_staff_v1", JSON.stringify(allLocal));
           }
+          updateTopAvatar(res.photoUrl);
           photoStatus.textContent = "Photo saved to Google Drive! / រក្សាទុករូបថតបានជោគជ័យ!";
         } catch (err) {
           photoStatus.textContent = "Upload error: " + err.message;
