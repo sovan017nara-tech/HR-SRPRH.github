@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Single Staff Tab + Top Avatar + Photo Upload + HospitalStaffID + DropdownLists + 5 List Tabs) === */
+/* === js/profile-sheets.js (Single Staff Tab + Top Avatar .profile-avatar-lg + Photo Upload + HospitalStaffID + DropdownLists + 5 List Tabs) === */
 (function () {
   "use strict";
 
@@ -226,7 +226,7 @@
 
   function updateTopAvatar(photoUrl) {
     if (!photoUrl) return;
-    const avatar = document.querySelector(".profile-avatar, .avatar-lg, .avatar, #profileAvatar");
+    const avatar = document.querySelector(".profile-avatar-lg, .profile-avatar, .avatar-lg, .avatar, #profileAvatar");
     if (avatar) {
       avatar.innerHTML = '<img src="' + esc(photoUrl) + '" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />';
       avatar.style.overflow = "hidden";
