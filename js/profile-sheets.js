@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Single Staff Tab + HospitalStaffID + DropdownLists + 5 List Tabs) === */
+/* === js/profile-sheets.js (Single Staff Tab + Photo Upload + HospitalStaffID + DropdownLists + 5 List Tabs) === */
 (function () {
   "use strict";
 
@@ -208,29 +208,17 @@
   }
 
   function getToken() {
-    try {
-      return sessionStorage.getItem("srprh_session_token_v1") || "";
-    } catch (e) {
-      return "";
-    }
+    try { return sessionStorage.getItem("srprh_session_token_v1") || ""; } catch (e) { return ""; }
   }
 
   function esc(val) {
-    return String(val == null ? "" : val)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    return String(val == null ? "" : val).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function getLocalStaff(staffId) {
     try {
       const all = JSON.parse(localStorage.getItem("srprh_staff_v1") || "[]");
-      return (
-        all.find(function (s) {
-          return String(s.staffId || s.id || "").trim() === String(staffId).trim();
-        }) || {}
-      );
+      return all.find(function (s) { return String(s.staffId || s.id || "").trim() === String(staffId).trim(); }) || {};
     } catch (e) {
       return {};
     }
@@ -240,17 +228,8 @@
     document.querySelectorAll("button, a").forEach(function (el) {
       const txt = el.textContent.trim().toLowerCase();
       const dt = (el.getAttribute("data-tab") || el.getAttribute("data-target") || "").toLowerCase();
-      if (
-        txt === "personal" ||
-        txt === "workplace" ||
-        dt === "personal" ||
-        dt === "workplace" ||
-        dt === "tab-personal" ||
-        dt === "tab-workplace"
-      ) {
-        if (el.closest(".tabs, .tab-bar, .tab-buttons, .profile-tabs, [role='tablist']") || dt) {
-          el.style.display = "none";
-        }
+      if (txt === "personal" || txt === "workplace" || dt === "personal" || dt === "workplace" || dt === "tab-personal" || dt === "tab-workplace") {
+        if (el.closest(".tabs, .tab-bar, .tab-buttons, .profile-tabs, [role='tablist']") || dt) el.style.display = "none";
       }
     });
   }
@@ -276,17 +255,13 @@
     const attr = 'data-group="' + (groupPrefix || "list") + '" data-key="' + f.key + '"';
     if (f.type === "select" && Array.isArray(f.options)) {
       const optList = f.options.slice();
-      if (v && !optList.some(function (o) { return (typeof o === "object" ? o.value : o) === v; })) {
-        optList.unshift(v);
-      }
+      if (v && !optList.some(function (o) { return (typeof o === "object" ? o.value : o) === v; })) optList.unshift(v);
       const opts = ['<option value="">-- Select / ជ្រើសរើស --</option>']
-        .concat(
-          optList.map(function (opt) {
-            const ov = typeof opt === "object" ? opt.value : opt;
-            const ot = typeof opt === "object" ? opt.text : opt;
-            return '<option value="' + esc(ov) + '"' + (ov === v ? " selected" : "") + ">" + esc(ot) + "</option>";
-          })
-        )
+        .concat(optList.map(function (opt) {
+          const ov = typeof opt === "object" ? opt.value : opt;
+          const ot = typeof opt === "object" ? opt.text : opt;
+          return '<option value="' + esc(ov) + '"' + (ov === v ? " selected" : "") + ">" + esc(ot) + "</option>";
+        }))
         .join("");
       return '<div class="ps-field"><label>' + esc(f.label) + "</label><select " + attr + ">" + opts + "</select></div>";
     }
@@ -302,11 +277,7 @@
     });
     const text = await res.text();
     let data;
-    try {
-      data = JSON.parse(text);
-    } catch (e) {
-      throw new Error("Invalid server response / ការឆ្លើយតបមិនត្រឹមត្រូវ");
-    }
+    try { data = JSON.parse(text); } catch (e) { throw new Error("Invalid server response / ការឆ្លើយតបមិនត្រឹមត្រូវ"); }
     if (!data.ok) throw new Error(data.error || "Request failed / បរាជ័យ");
     return data;
   }
@@ -333,6 +304,9 @@
       ".ps-table th{background:#0f2942;color:#fff;}",
       ".ps-status{font-size:12px;margin-top:8px;color:#0f766e;}",
       ".ps-hidden-legacy{display:none !important;}",
+      ".ps-photo-row{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;flex-wrap:wrap;}",
+      ".ps-photo-preview{width:76px;height:76px;border-radius:50%;overflow:hidden;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#64748b;flex-shrink:0;}",
+      ".ps-photo-preview img{width:100%;height:100%;object-fit:cover;}",
     ].join("\n");
     document.head.appendChild(style);
   }
@@ -355,45 +329,51 @@
     const s = getLocalStaff(staffId);
     const fullName = String(s.nameEn || s.fullName || s.name || "").trim();
     const parts = fullName ? fullName.split(/\s+/) : [];
+    const currentPhotoUrl = s.PhotoURL || s.photoUrl || s.photoData || "";
 
     const pData = {
       staffId: staffId,
-      gender: s.gender || "",
+      gender: s.gender || s.Gender || "",
       firstNameEn: s.firstNameEn || s.firstName || parts[0] || "",
       lastNameEn: s.lastNameEn || s.lastName || parts.slice(1).join(" ") || "",
-      nameKh: s.nameKh || s.fullNameKh || "",
-      dob: s.dob || s.dateOfBirth || "",
-      nationalId: s.nationalId || s.idNumber || "",
-      phone: s.phone || s.phoneNumber || "",
-      email: s.email || "",
-      placeOfBirth: s.placeOfBirth || "",
-      address: s.address || s.currentAddress || "",
+      nameKh: s.nameKh || s.fullNameKh || s.NameKh || "",
+      dob: s.dob || s.dateOfBirth || s.DateOfBirth || "",
+      nationalId: s.nationalId || s.idNumber || s.NationalID || "",
+      phone: s.phone || s.phoneNumber || s.Phone || "",
+      email: s.email || s.Email || "",
+      placeOfBirth: s.placeOfBirth || s.PlaceOfBirth || "",
+      address: s.address || s.currentAddress || s.CurrentAddress || "",
       maritalStatus: s.maritalStatus || s.MaritalStatus || "",
     };
 
     const wData = {
-      category: s.category || s.profession || "",
-      department: s.department || "",
-      position: s.position || "",
-      employmentType: s.employmentType || s.staffType || "",
-      salaryGrade: s.salaryGrade || "",
-      startDate: s.startDate || s.employmentStartDate || "",
-      status: s.status || "Active",
-      workPhone: s.workPhone || s.extension || "",
-      supervisor: s.supervisor || "",
+      category: s.category || s.profession || s.StaffCategory || "",
+      department: s.department || s.Department || "",
+      position: s.position || s.Position || "",
+      employmentType: s.employmentType || s.staffType || s.StaffType || "",
+      salaryGrade: s.salaryGrade || s.SalaryGrade || "",
+      startDate: s.startDate || s.employmentStartDate || s.StartDate || "",
+      status: s.status || s.Status || "Active",
+      workPhone: s.workPhone || s.extension || s.WorkPhone || "",
+      supervisor: s.supervisor || s.Supervisor || "",
       HospitalStaffID: s.HospitalStaffID || s.hospitalStaffId || "",
     };
 
-    const personalHtml = OVERVIEW_PERSONAL_FIELDS.map(function (f) {
-      return buildFieldHtml(f, pData[f.key] || "", "personal");
-    }).join("");
-    const workplaceHtml = OVERVIEW_WORKPLACE_FIELDS.map(function (f) {
-      return buildFieldHtml(f, wData[f.key] || "", "workplace");
-    }).join("");
+    const personalHtml = OVERVIEW_PERSONAL_FIELDS.map(function (f) { return buildFieldHtml(f, pData[f.key] || "", "personal"); }).join("");
+    const workplaceHtml = OVERVIEW_WORKPLACE_FIELDS.map(function (f) { return buildFieldHtml(f, wData[f.key] || "", "workplace"); }).join("");
 
     holder.innerHTML =
       '<div class="ps-box">' +
       '<h4 class="ps-title"><i class="fa-solid fa-id-card"></i> Section 1: Basic & Personal Information / ព័ត៌មានផ្ទាល់ខ្លួន</h4>' +
+      '<div class="ps-photo-row">' +
+      '<div class="ps-photo-preview" id="psPhotoPreview">' +
+      (currentPhotoUrl ? '<img src="' + esc(currentPhotoUrl) + '" alt="Profile Photo" />' : '<i class="fa-regular fa-user"></i>') +
+      "</div>" +
+      "<div>" +
+      '<label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">Profile Photo / រូបថតផ្ទាល់ខ្លួន (Google Drive)</label>' +
+      '<input type="file" id="psPhotoInput" accept="image/*" style="font-size:13px;" />' +
+      '<div class="ps-status" id="psPhotoStatus"></div>' +
+      "</div></div>" +
       '<form id="psOverviewForm">' +
       '<div class="ps-grid">' + personalHtml + "</div>" +
       '<h4 class="ps-subtitle"><i class="fa-solid fa-briefcase-medical"></i> Section 2: Workplace Information / ព័ត៌មានកន្លែងធ្វើការ</h4>' +
@@ -402,6 +382,44 @@
       '<div class="ps-status" id="psOverviewStatus"></div>' +
       "</form></div>";
 
+    const photoInput = document.getElementById("psPhotoInput");
+    const photoPreview = document.getElementById("psPhotoPreview");
+    const photoStatus = document.getElementById("psPhotoStatus");
+
+    photoInput.addEventListener("change", function () {
+      const file = photoInput.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        photoStatus.textContent = "Image must be smaller than 2 MB.";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async function (ev) {
+        const dataUrl = ev.target.result;
+        photoPreview.innerHTML = '<img src="' + dataUrl + '" alt="Preview" />';
+        const base64 = dataUrl.split(",")[1];
+        photoStatus.textContent = "Uploading to Google Drive... / កំពុងបញ្ចូល...";
+        try {
+          const res = await callApi("uploadProfilePhoto", {
+            staffId: staffId,
+            mimeType: file.type || "image/jpeg",
+            data: base64,
+          });
+          const allLocal = JSON.parse(localStorage.getItem("srprh_staff_v1") || "[]");
+          const li = allLocal.findIndex(function (x) { return String(x.staffId || x.id || "").trim() === String(staffId).trim(); });
+          if (li >= 0) {
+            allLocal[li].PhotoURL = res.photoUrl;
+            allLocal[li].photoUrl = res.photoUrl;
+            localStorage.setItem("srprh_staff_v1", JSON.stringify(allLocal));
+          }
+          photoStatus.textContent = "Photo saved to Google Drive! / រក្សាទុករូបថតបានជោគជ័យ!";
+        } catch (err) {
+          photoStatus.textContent = "Upload error: " + err.message;
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
     const form = document.getElementById("psOverviewForm");
     const statusEl = document.getElementById("psOverviewStatus");
 
@@ -409,19 +427,13 @@
       e.preventDefault();
       const personalPayload = {};
       const workplacePayload = {};
-      form.querySelectorAll("[data-group='personal']").forEach(function (el) {
-        personalPayload[el.getAttribute("data-key")] = el.value.trim();
-      });
-      form.querySelectorAll("[data-group='workplace']").forEach(function (el) {
-        workplacePayload[el.getAttribute("data-key")] = el.value.trim();
-      });
+      form.querySelectorAll("[data-group='personal']").forEach(function (el) { personalPayload[el.getAttribute("data-key")] = el.value.trim(); });
+      form.querySelectorAll("[data-group='workplace']").forEach(function (el) { workplacePayload[el.getAttribute("data-key")] = el.value.trim(); });
 
-      const fullEn = [personalPayload.firstNameEn, personalPayload.lastNameEn]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
+      const fullEn = [personalPayload.firstNameEn, personalPayload.lastNameEn].filter(Boolean).join(" ").trim();
+      const existingLocal = getLocalStaff(staffId);
 
-      const staffRow = Object.assign({}, getLocalStaff(staffId), personalPayload, workplacePayload, {
+      const staffRow = Object.assign({}, existingLocal, personalPayload, workplacePayload, {
         staffId: staffId,
         id: staffId,
         nameEn: fullEn,
@@ -433,6 +445,8 @@
         staffType: workplacePayload.employmentType || "",
         HospitalStaffID: workplacePayload.HospitalStaffID || "",
         hospitalStaffId: workplacePayload.HospitalStaffID || "",
+        PhotoURL: existingLocal.PhotoURL || existingLocal.photoUrl || "",
+        photoUrl: existingLocal.PhotoURL || existingLocal.photoUrl || "",
         status: workplacePayload.status || "Active",
       });
 
@@ -449,9 +463,7 @@
         }
 
         const allLocal = JSON.parse(localStorage.getItem("srprh_staff_v1") || "[]");
-        const li = allLocal.findIndex(function (x) {
-          return String(x.staffId || x.id || "").trim() === String(staffId).trim();
-        });
+        const li = allLocal.findIndex(function (x) { return String(x.staffId || x.id || "").trim() === String(staffId).trim(); });
         if (li >= 0) allLocal[li] = staffRow;
         else allLocal.push(staffRow);
         localStorage.setItem("srprh_staff_v1", JSON.stringify(allLocal));
@@ -469,12 +481,9 @@
     const headerHtml = cfg.fields.map(function (f) { return "<th>" + esc(f.label) + "</th>"; }).join("");
     const rowsHtml = records.length
       ? records.map(function (rec, idx) {
-          const cells = cfg.fields.map(function (f) {
-            return "<td>" + esc((rec.data && rec.data[f.key]) || "—") + "</td>";
-          }).join("");
+          const cells = cfg.fields.map(function (f) { return "<td>" + esc((rec.data && rec.data[f.key]) || "—") + "</td>"; }).join("");
           return (
-            "<tr>" +
-            cells +
+            "<tr>" + cells +
             '<td style="white-space:nowrap;">' +
             '<button type="button" class="ps-btn-edit" data-idx="' + idx + '">Edit / កែ</button>' +
             '<button type="button" class="ps-btn-del" data-rid="' + esc(rec.recordId) + '">Delete / លុប</button>' +
@@ -512,17 +521,10 @@
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
       const payload = {};
-      form.querySelectorAll("[data-key]").forEach(function (el) {
-        payload[el.getAttribute("data-key")] = el.value.trim();
-      });
+      form.querySelectorAll("[data-key]").forEach(function (el) { payload[el.getAttribute("data-key")] = el.value.trim(); });
       statusEl.textContent = editingRecordId ? "Updating... / កំពុងកែប្រែ..." : "Saving... / កំពុងរក្សាទុក...";
       try {
-        await callApi("saveProfileRecord", {
-          staffId: staffId,
-          section: sectionKey,
-          recordId: editingRecordId || ("REC-" + Date.now()),
-          data: payload,
-        });
+        await callApi("saveProfileRecord", { staffId: staffId, section: sectionKey, recordId: editingRecordId || ("REC-" + Date.now()), data: payload });
         await loadAndRender(staffId);
       } catch (err) {
         statusEl.textContent = "Error: " + err.message;
@@ -534,10 +536,7 @@
         const rec = records[Number(btn.getAttribute("data-idx"))];
         if (!rec) return;
         editingRecordId = rec.recordId;
-        form.querySelectorAll("[data-key]").forEach(function (el) {
-          const k = el.getAttribute("data-key");
-          el.value = (rec.data && rec.data[k]) || "";
-        });
+        form.querySelectorAll("[data-key]").forEach(function (el) { el.value = (rec.data && rec.data[el.getAttribute("data-key")]) || ""; });
         submitBtn.textContent = "Update / កែប្រែ";
         cancelBtn.style.display = "inline-block";
         statusEl.textContent = "Editing... / កំពុងកែប្រែទិន្នន័យ";
@@ -550,11 +549,7 @@
         if (!confirm("Delete this record? / តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?")) return;
         statusEl.textContent = "Deleting... / កំពុងលុប...";
         try {
-          await callApi("deleteProfileRecord", {
-            staffId: staffId,
-            section: sectionKey,
-            recordId: btn.getAttribute("data-rid"),
-          });
+          await callApi("deleteProfileRecord", { staffId: staffId, section: sectionKey, recordId: btn.getAttribute("data-rid") });
           await loadAndRender(staffId);
         } catch (err) {
           statusEl.textContent = "Error: " + err.message;
@@ -571,20 +566,16 @@
       const cfg = LIST_SECTIONS[sectionKey];
       const panel = findPanel(cfg.panelIds, cfg.headingMatch);
       if (!panel) return;
-
       Array.from(panel.children).forEach(function (child) {
         if (!child.classList.contains("ps-mount")) child.classList.add("ps-hidden-legacy");
       });
-
       let holder = panel.querySelector(".ps-mount");
       if (!holder) {
         holder = document.createElement("div");
         holder.className = "ps-mount";
         panel.appendChild(holder);
       }
-
-      const records = grouped && Array.isArray(grouped[sectionKey]) ? grouped[sectionKey] : [];
-      renderList(holder, staffId, sectionKey, cfg, records);
+      renderList(holder, staffId, sectionKey, cfg, grouped && Array.isArray(grouped[sectionKey]) ? grouped[sectionKey] : []);
     });
   }
 
