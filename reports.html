@@ -143,6 +143,17 @@
           <div class="table-wrap" id="matrixWrap"></div>
         </section>
 
+        <!-- Specialist Doctors by Department & Specialty -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3><i class="fa-solid fa-stethoscope"></i> Specialist Doctors by Department &amp; Specialty / វេជ្ជបណ្ឌិតឯកទេសតាមផ្នែក</h3>
+              <p id="specialistTotalLabel">Total Specialist Doctors: 0</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="specialistWrap"></div>
+        </section>
+
         <!-- Filterable Master Report Table -->
         <section class="card">
           <div class="card-header">
@@ -175,6 +186,7 @@
                   <th>Name</th>
                   <th>Gender</th>
                   <th>Category</th>
+                  <th>Specialty</th>
                   <th>Department</th>
                   <th>Position</th>
                   <th>Start Date</th>
@@ -301,6 +313,54 @@
       );
     }
 
+    function renderSpecialistByDept(rows) {
+      const wrap = document.getElementById("specialistWrap");
+      const totalLabel = document.getElementById("specialistTotalLabel");
+      const specialists = rows.filter((s) => {
+        const cat = String(s.category || s.StaffCategory || "").trim().toLowerCase();
+        return cat === "specialist doctor";
+      });
+      totalLabel.textContent = `Total Specialist Doctors: ${specialists.length}`;
+      if (!specialists.length) {
+        wrap.innerHTML = `<p style="padding:1rem;color:#64748b;">No Specialist Doctors recorded yet for the current filter.</p>`;
+        return;
+      }
+
+      const counts = {};
+      specialists.forEach((s) => {
+        const dept = (s.department || s.Department || "Unassigned").trim();
+        const spec = (s.specialty || s.Specialty || "Not specified").trim();
+        const key = `${dept}||${spec}`;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+
+      const bodyRows = Object.keys(counts)
+        .sort()
+        .map((key) => {
+          const [dept, spec] = key.split("||");
+          return `<tr><td><strong>${dept}</strong></td><td>${spec}</td><td class="rpt-num rpt-nonzero">${counts[key]}</td></tr>`;
+        })
+        .join("");
+
+      wrap.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Department / ផ្នែក</th>
+              <th>Specialty / ជំនាញឯកទេស</th>
+              <th class="rpt-num">Count / ចំនួន</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+            <tr class="rpt-total">
+              <td colspan="2">Total Specialist Doctors</td>
+              <td class="rpt-num">${specialists.length}</td>
+            </tr>
+          </tbody>
+        </table>`;
+    }
+
     function renderProfessionAndMatrix(rows) {
       const profWrap = document.getElementById("professionSummaryWrap");
       const matrixWrap = document.getElementById("matrixWrap");
@@ -373,6 +433,7 @@
             <td>${s.nameEn}</td>
             <td>${s.gender}</td>
             <td>${s.category}</td>
+            <td>${s.specialty || s.Specialty || "—"}</td>
             <td>${s.department}</td>
             <td>${s.position}</td>
             <td>${s.startDate || "—"}</td>
@@ -381,6 +442,7 @@
         )
         .join("");
       renderProfessionAndMatrix(rows);
+      renderSpecialistByDept(rows);
     }
 
     ["rptSearch", "rptDept", "rptCat", "rptGender", "rptStatus"].forEach((id) => {
@@ -391,8 +453,8 @@
     document.getElementById("btnExportCsv").addEventListener("click", () => {
       const rows = getFiltered();
       const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const header = ["Staff ID", "Name (EN)", "Name (KH)", "Gender", "Category", "Department", "Position", "Start Date", "Status"];
-      const lines = rows.map((s) => [s.id, s.nameEn, s.nameKh || "", s.gender, s.category, s.department, s.position, s.startDate || "", s.status].map(q).join(","));
+      const header = ["Staff ID", "Name (EN)", "Name (KH)", "Gender", "Category", "Specialty", "Department", "Position", "Start Date", "Status"];
+      const lines = rows.map((s) => [s.id, s.nameEn, s.nameKh || "", s.gender, s.category, s.specialty || s.Specialty || "", s.department, s.position, s.startDate || "", s.status].map(q).join(","));
       const csv = "\uFEFF" + [header.map(q).join(","), ...lines].join("\r\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
