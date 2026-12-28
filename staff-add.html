@@ -164,6 +164,7 @@
                 <select id="category" class="form-control" required>
                   <option value="">Select category</option>
                   <option>Medical Doctor</option>
+                  <option>Specialist Doctor</option>
                   <option>Nurse</option>
                   <option>Midwife</option>
                   <option>Pharmacist</option>
@@ -175,6 +176,36 @@
                   <option>Technical Staff</option>
                   <option>Support Staff</option>
                   <option>Other</option>
+                </select>
+              </div>
+              <div class="field" id="specialtyField" style="display: none;">
+                <label for="specialty">Specialty / ជំនាញឯកទេស *</label>
+                <select id="specialty" name="specialty" class="form-control">
+                  <option value="">Select specialty / ជ្រើសរើសជំនាញ</option>
+                  <option value="Internal Medicine">Internal Medicine / ជំងឺទូទៅ</option>
+                  <option value="Cardiology">Cardiology / ជំងឺបេះដូង</option>
+                  <option value="Pediatrics">Pediatrics / កុមារ</option>
+                  <option value="General Surgery">General Surgery / វះកាត់ទូទៅ</option>
+                  <option value="Orthopedics">Orthopedics / វះកាត់ឆ្អឹង</option>
+                  <option value="OB/GYN">OB/GYN / សម្ភព និងរោគស្ត្រី</option>
+                  <option value="Anesthesiology">Anesthesiology / សណ្តំ</option>
+                  <option value="Intensive Care (ICU)">Intensive Care (ICU) / សង្គ្រោះបន្ទាន់ ICU</option>
+                  <option value="Emergency Medicine">Emergency Medicine / សង្គ្រោះបន្ទាន់</option>
+                  <option value="Neurology">Neurology / ប្រព័ន្ធប្រសាទ</option>
+                  <option value="Radiology / Imaging">Radiology / Imaging / រូបភាពវេជ្ជសាស្ត្រ</option>
+                  <option value="Ophthalmology">Ophthalmology / ចក្ខុរោគ (ភ្នែក)</option>
+                  <option value="ENT">ENT / ត្រចៀក ច្រមុះ បំពង់ក</option>
+                  <option value="Dermatology">Dermatology / សើស្បែក</option>
+                  <option value="Psychiatry">Psychiatry / វិកលវិទ្យា</option>
+                  <option value="Urology">Urology / ផ្លូវទឹកនោម</option>
+                  <option value="Oncology">Oncology / មហារីក</option>
+                  <option value="Infectious Disease">Infectious Disease / ជំងឺឆ្លង</option>
+                  <option value="Pulmonology">Pulmonology / ជំងឺសួត</option>
+                  <option value="Gastroenterology">Gastroenterology / ក្រពះ ពោះវៀន</option>
+                  <option value="Nephrology">Nephrology / ជំងឺតម្រងនោម</option>
+                  <option value="Endocrinology">Endocrinology / ជំងឺទឹកនោមផ្អែម និងក្រពេញ</option>
+                  <option value="Pathology">Pathology / រោគវិទ្យា</option>
+                  <option value="Other">Other / ផ្សេងៗ</option>
                 </select>
               </div>
               <div class="field">
@@ -258,6 +289,9 @@
     const staffIdInput = document.getElementById("staffId");
     const photoInput = document.getElementById("profilePhoto");
     const photoPreview = document.getElementById("photoPreview");
+    const categorySelect = document.getElementById("category");
+    const specialtyField = document.getElementById("specialtyField");
+    const specialtySelect = document.getElementById("specialty");
     const form = document.getElementById("staffForm");
     const toastEl = document.getElementById("toast");
     let photoData = "";
@@ -268,6 +302,16 @@
       clearTimeout(showToast.t);
       showToast.t = setTimeout(() => { toastEl.hidden = true; }, 3000);
     }
+
+    function toggleSpecialty() {
+      const isSpecialist = categorySelect.value.trim().toLowerCase() === "specialist doctor";
+      specialtyField.style.display = isSpecialist ? "" : "none";
+      specialtySelect.required = isSpecialist;
+      if (!isSpecialist) specialtySelect.value = "";
+    }
+
+    categorySelect.addEventListener("change", toggleSpecialty);
+    form.addEventListener("reset", () => setTimeout(toggleSpecialty, 0));
 
     staffIdInput.value = StaffStore.generateNextId();
 
@@ -292,6 +336,7 @@
       const firstNameEn = document.getElementById("firstNameEn").value.trim();
       const lastNameEn = document.getElementById("lastNameEn").value.trim();
       const hospitalStaffId = document.getElementById("hospitalStaffId").value.trim();
+      const specialty = specialtySelect.value;
       const record = {
         id: staffIdInput.value,
         firstNameEn,
@@ -307,7 +352,9 @@
         maritalStatus: document.getElementById("maritalStatus").value,
         currentAddress: document.getElementById("currentAddress").value.trim(),
         photoData,
-        category: document.getElementById("category").value,
+        category: categorySelect.value,
+        Specialty: specialty,
+        specialty: specialty,
         department: document.getElementById("department").value,
         position: document.getElementById("position").value.trim(),
         employmentType: document.getElementById("employmentType").value,
@@ -326,6 +373,7 @@
       photoData = "";
       photoPreview.innerHTML = `<i class="fa-regular fa-user"></i>`;
       staffIdInput.value = StaffStore.generateNextId();
+      toggleSpecialty();
     });
 
     const sidebar = document.getElementById("sidebar");
@@ -366,6 +414,7 @@
         };
         fill("category", "Select category", data.categories);
         fill("department", "Select department", data.departments);
+        toggleSpecialty();
       } catch (err) {
         console.warn("Could not load DropdownLists:", err.message);
       }
