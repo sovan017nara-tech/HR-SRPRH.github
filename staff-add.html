@@ -242,9 +242,13 @@
                   <option value="Volunteer">Volunteer / ស្ម័គ្រចិត្ត</option>
                 </select>
               </div>
-              <div class="form-group">
+              <div class="field">
                 <label for="salaryGrade">Salary Grade (កាំប្រាក់)</label>
-                <input type="text" id="salaryGrade" name="salaryGrade" placeholder="e.g. ក.១.១, ខ.២.១, គ.១.១" />
+                <input type="text" id="salaryGrade" name="salaryGrade" class="form-control" placeholder="e.g. ក.១.១, ខ.២.១, គ.១.១" />
+              </div>
+              <div class="field">
+                <label for="salaryGradeDate">Salary Grade Date / កាលបរិច្ឆេទទទួលកាំប្រាក់</label>
+                <input type="date" id="salaryGradeDate" name="salaryGradeDate" class="form-control" />
               </div>
               <div class="field">
                 <label for="startDate">Employment Start Date *</label>
@@ -337,6 +341,7 @@
       const lastNameEn = document.getElementById("lastNameEn").value.trim();
       const hospitalStaffId = document.getElementById("hospitalStaffId").value.trim();
       const specialty = specialtySelect.value;
+      const salaryGradeDate = document.getElementById("salaryGradeDate")?.value || "";
       const record = {
         id: staffIdInput.value,
         firstNameEn,
@@ -359,6 +364,8 @@
         position: document.getElementById("position").value.trim(),
         employmentType: document.getElementById("employmentType").value,
         salaryGrade: document.getElementById("salaryGrade")?.value.trim() || "",
+        salaryGradeDate: salaryGradeDate,
+        SalaryGradeDate: salaryGradeDate,
         startDate: document.getElementById("startDate").value,
         status: document.getElementById("status").value,
         workPhone: document.getElementById("workPhone").value.trim(),
