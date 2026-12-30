@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Single Staff Tab + Top Avatar .profile-avatar-lg + Photo Upload + HospitalStaffID + DropdownLists + 5 List Tabs) === */
+/* === js/profile-sheets.js (Single Staff Tab + Top Avatar .profile-avatar-lg + Photo Upload + HospitalStaffID + SalaryGradeDate + DropdownLists + 5 List Tabs) === */
 (function () {
   "use strict";
 
@@ -102,6 +102,7 @@
       ],
     },
     { key: "salaryGrade", label: "Salary Grade / កាំប្រាក់", type: "text" },
+    { key: "salaryGradeDate", label: "Salary Grade Date / កាលបរិច្ឆេទទទួលកាំប្រាក់", type: "date" },
     { key: "startDate", label: "Start Date / ថ្ងៃចូលបម្រើការងារ", type: "date" },
     {
       key: "status",
@@ -363,6 +364,7 @@
       position: s.position || s.Position || "",
       employmentType: s.employmentType || s.staffType || s.StaffType || "",
       salaryGrade: s.salaryGrade || s.SalaryGrade || "",
+      salaryGradeDate: s.salaryGradeDate || s.SalaryGradeDate || "",
       startDate: s.startDate || s.employmentStartDate || s.StartDate || "",
       status: s.status || s.Status || "Active",
       workPhone: s.workPhone || s.extension || s.WorkPhone || "",
@@ -455,6 +457,8 @@
         fullNameKh: personalPayload.nameKh || "",
         profession: workplacePayload.category || "",
         staffType: workplacePayload.employmentType || "",
+        salaryGradeDate: workplacePayload.salaryGradeDate || "",
+        SalaryGradeDate: workplacePayload.salaryGradeDate || "",
         HospitalStaffID: workplacePayload.HospitalStaffID || "",
         hospitalStaffId: workplacePayload.HospitalStaffID || "",
         PhotoURL: existingLocal.PhotoURL || existingLocal.photoUrl || "",
