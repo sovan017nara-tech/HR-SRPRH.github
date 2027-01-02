@@ -25,8 +25,8 @@
 
     <form id="loginForm" style="display:flex;flex-direction:column;gap:0.9rem;">
       <div class="field">
-        <label for="username" id="lblUser">Username</label>
-        <input id="username" type="text" class="form-control" required autocomplete="username" />
+        <label for="username" id="lblUser">Email</label>
+        <input id="username" type="email" class="form-control" placeholder="name@srprh.gov.kh" required autocomplete="email" />
       </div>
       <div class="field">
         <label for="password" id="lblPass">Password</label>
@@ -41,26 +41,44 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
   <script src="js/rbac.js"></script>
   <script>
     const R = window.SRPRH_RBAC;
-    document.getElementById("lblTitle").textContent = R.t("loginTitle");
-    document.getElementById("lblUser").textContent = R.t("username");
-    document.getElementById("lblPass").textContent = R.t("password");
-    document.getElementById("btnSubmit").textContent = R.t("signIn");
-    document.getElementById("btnLang").onclick = () => R.setLang(R.getLang() === "en" ? "kh" : "en");
+    if (R) {
+      document.getElementById("lblTitle").textContent = R.t("loginTitle");
+      document.getElementById("lblPass").textContent = R.t("password");
+      document.getElementById("btnSubmit").textContent = R.t("signIn");
+      document.getElementById("btnLang").onclick = () => R.setLang(R.getLang() === "en" ? "kh" : "en");
+    }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const err = document.getElementById("loginErr");
+      const btn = document.getElementById("btnSubmit");
       err.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
       try {
-        const res = await R.login(document.getElementById("username").value, document.getElementById("password").value);
-        if (!res.ok) { err.textContent = res.error || "Login failed."; err.style.display = "block"; return; }
+        if (!window.sb) throw new Error("Supabase client not loaded.");
+        const email = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+
+        const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        if (data && data.session && data.session.access_token) {
+          sessionStorage.setItem("srprh_session_token_v1", data.session.access_token);
+          sessionStorage.setItem("srprh_user_email_v1", data.user.email || email);
+        }
         window.location.href = "index.html";
       } catch (ex) {
-        err.textContent = ex.message;
+        err.textContent = ex.message || "Login failed.";
         err.style.display = "block";
+        btn.disabled = false;
+        btn.textContent = R ? R.t("signIn") : "Sign In";
       }
     });
   </script>
