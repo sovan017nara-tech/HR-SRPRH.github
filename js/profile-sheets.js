@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Supabase Edition — Instant Photo Sync + Cache Busting) === */
+/* === js/profile-sheets.js (Supabase Edition — Zero-Flash Photo Loading) === */
 (function () {
   "use strict";
 
@@ -133,8 +133,8 @@
 
   function withCacheBust(url) {
     if (!url) return "";
-    const sep = url.indexOf("?") === -1 ? "?" : "&";
-    return url + sep + "v=" + Date.now();
+    const base = url.split("?")[0];
+    return base + "?v=" + Date.now();
   }
 
   function updateLocalPhotoCache(staffId, photoUrl) {
@@ -156,11 +156,12 @@
   function updateTopAvatar(photoUrl) {
     if (!photoUrl) return;
     const avatar = document.querySelector(".profile-avatar-lg, .profile-avatar, .avatar-lg, .avatar, #profileAvatar");
-    if (avatar) {
-      avatar.innerHTML = '<img src="' + esc(photoUrl) + '" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />';
-      avatar.style.overflow = "hidden";
-      avatar.style.padding = "0";
-    }
+    if (!avatar) return;
+    const existingImg = avatar.querySelector("img");
+    if (existingImg && existingImg.getAttribute("src") === photoUrl) return;
+    avatar.innerHTML = '<img src="' + esc(photoUrl) + '" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />';
+    avatar.style.overflow = "hidden";
+    avatar.style.padding = "0";
   }
 
   function hidePersonalAndWorkplaceTabs() {
@@ -237,7 +238,7 @@
     if (dbRow && currentPhotoUrl) {
       updateLocalPhotoCache(staffId, currentPhotoUrl);
     }
-    updateTopAvatar(currentPhotoUrl ? withCacheBust(currentPhotoUrl) : "");
+    updateTopAvatar(currentPhotoUrl);
 
     const pData = {
       staffId: staffId,
@@ -277,7 +278,7 @@
       '<h4 class="ps-title"><i class="fa-solid fa-id-card"></i> Section 1: Basic & Personal Information / ព័ត៌មានផ្ទាល់ខ្លួន</h4>' +
       '<div class="ps-photo-row">' +
       '<div class="ps-photo-preview" id="psPhotoPreview">' +
-      (currentPhotoUrl ? '<img src="' + esc(withCacheBust(currentPhotoUrl)) + '" alt="Profile Photo" />' : '<i class="fa-regular fa-user"></i>') +
+      (currentPhotoUrl ? '<img src="' + esc(currentPhotoUrl) + '" alt="Profile Photo" />' : '<i class="fa-regular fa-user"></i>') +
       "</div>" +
       "<div>" +
       '<label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">Profile Photo / រូបថតផ្ទាល់ខ្លួន (Supabase Storage)</label>' +
