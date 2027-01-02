@@ -52,7 +52,7 @@
           <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
         </ul>
       </nav>
-      <div class="sidebar-footer"><strong>Siem Reap Provincial Referral Hospital</strong><span>Cambodia &bull; Step 9 Leave &amp; Duty</span></div>
+      <div class="sidebar-footer"><strong>Siem Reap Provincial Referral Hospital</strong><span>Cambodia &bull; Supabase</span></div>
     </aside>
 
     <div class="main-wrapper">
@@ -72,7 +72,7 @@
 
       <main class="content">
         <div class="role-bar no-print">
-          <span><i class="fa-solid fa-shield-halved" style="color:var(--teal);"></i> Only HR Administrator / Department Head / Manager can approve leave. Synced to Google Sheet <strong>LeaveApplications</strong>.</span>
+          <span><i class="fa-solid fa-shield-halved" style="color:var(--teal);"></i> Only HR Administrator / Department Head / Manager can approve leave. Synced to Supabase <strong>leave_applications</strong>.</span>
           <div style="display:flex;align-items:center;gap:0.5rem;">
             <label for="lvRoleSel"><strong>Active Role:</strong></label>
             <select id="lvRoleSel" class="form-control">
@@ -269,66 +269,87 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <script src="js/store.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/leave.js"></script>
   <script src="js/rbac.js"></script>
   <script>
     const L = window.SRPRH_Leave;
     const esc = L.esc;
     const charts = {};
-    const GAS_URL = window.GAS_API_URL || "https://script.google.com/macros/s/AKfycbyk9hX-_feiembom4DQdB7C8VQdZW_Twt4-7Q_ehxldRJxIl8wihU4I2t3lC8RhZdtgGQ/exec";
 
     let editLeaveId = null;
     let editDutyId = null;
     let editAbsenceId = null;
 
-    function getToken() {
-      try { return sessionStorage.getItem("srprh_session_token_v1") || ""; } catch (e) { return ""; }
-    }
-
-    async function callLeaveApi(action, payload) {
-      const res = await fetch(GAS_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(Object.assign({ action, token: getToken() }, payload || {})),
-      });
-      return res.json();
-    }
-
     async function syncLeavesFromSheet() {
       try {
-        const data = await callLeaveApi("listLeaves");
-        if (data && data.ok && Array.isArray(data.leaves)) {
-          const mapped = data.leaves.map((r) => ({
-            id: r.LeaveID || "",
-            staffId: r.StaffID || "",
-            staffName: r.StaffName || "",
-            department: r.Department || "",
-            leaveType: r.LeaveType || "",
-            startDate: r.StartDate || "",
-            endDate: r.EndDate || "",
-            days: Number(r.Days || 0),
-            status: r.Status || "Pending",
-            reason: r.Reason || "",
-            approver: r.UpdatedBy || "",
-            deducted: r.Status === "Approved",
-          }));
-          L.write(L.KEYS.leaves, mapped);
-          renderAll();
-        }
+        if (!window.sb) return;
+        const { data, error } = await window.sb
+          .from("leave_applications")
+          .select("*")
+          .order("start_date", { ascending: false });
+        if (error) throw error;
+
+        const mapped = (data || []).map((r) => ({
+          id: r.leave_id || "",
+          staffId: r.staff_id || "",
+          staffName: r.staff_name || "",
+          department: r.department || "",
+          leaveType: r.leave_type || "",
+          startDate: r.start_date || "",
+          endDate: r.end_date || "",
+          days: Number(r.days || 0),
+          status: r.status || "Pending",
+          reason: r.reason || "",
+          approver: r.updated_by || "",
+          deducted: r.status === "Approved",
+        }));
+        L.write(L.KEYS.leaves, mapped);
+        renderAll();
       } catch (e) {
-        console.warn("Could not sync leaves from Google Sheet:", e.message);
+        console.warn("Could not sync leaves from Supabase:", e.message);
       }
     }
 
-    function saveLeaveToSheet(lv) {
-      callLeaveApi("saveLeave", { leave: lv }).catch((e) => console.warn("saveLeave error:", e.message));
+    async function saveLeaveToSheet(lv) {
+      try {
+        if (!window.sb) return;
+        const row = {
+          leave_id: lv.id,
+          staff_id: lv.staffId || null,
+          staff_name: lv.staffName || null,
+          department: lv.department || null,
+          leave_type: lv.leaveType || null,
+          start_date: lv.startDate || null,
+          end_date: lv.endDate || null,
+          days: Number(lv.days || 0),
+          status: lv.status || "Pending",
+          reason: lv.reason || null,
+          updated_by: lv.approver || L.getRole() || null,
+          updated_at: new Date().toISOString(),
+        };
+        const { error } = await window.sb
+          .from("leave_applications")
+          .upsert(row, { onConflict: "leave_id" });
+        if (error) throw error;
+      } catch (e) {
+        console.warn("Supabase saveLeave error:", e.message);
+      }
     }
 
-    function deleteLeaveFromSheet(leaveId) {
-      callLeaveApi("deleteLeave", { leaveId }).catch((e) => console.warn("deleteLeave error:", e.message));
+    async function deleteLeaveFromSheet(leaveId) {
+      try {
+        if (!window.sb) return;
+        const { error } = await window.sb
+          .from("leave_applications")
+          .delete()
+          .eq("leave_id", leaveId);
+        if (error) throw error;
+      } catch (e) {
+        console.warn("Supabase deleteLeave error:", e.message);
+      }
     }
 
     document.getElementById("btnClearDemo").addEventListener("click", () => {
