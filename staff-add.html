@@ -45,19 +45,20 @@
 
         <span class="nav-label">Administration</span>
         <ul class="nav-list">
+          <li><a href="reports.html" class="nav-link"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a></li>
           <li><a href="planning.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i><span>Staff Planning</span></a></li>
           <li><a href="performance.html" class="nav-link"><i class="fa-solid fa-award"></i><span>Performance</span></a></li>
           <li><a href="leave-management.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Leave &amp; Duty</span></a></li>
           <li><a href="user-management.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>User Management</span></a></li>
           <li><a href="permissions.html" class="nav-link"><i class="fa-solid fa-key"></i><span>Roles &amp; Permissions</span></a></li>
           <li><a href="activity-log.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Activity Log</span></a></li>
-          <li><a href="#settings" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
+          <li><a href="settings.html" class="nav-link"><i class="fa-solid fa-gear"></i><span>System Settings</span></a></li>
         </ul>
       </nav>
 
       <div class="sidebar-footer">
         <strong>Siem Reap Provincial Referral Hospital</strong>
-        <span>Cambodia &bull; Step 2 Registration</span>
+        <span>Cambodia &bull; Supabase</span>
       </div>
     </aside>
 
@@ -89,7 +90,7 @@
               <div>
                 <label for="profilePhoto" class="field-label">Profile Photo (optional)</label>
                 <input type="file" id="profilePhoto" accept="image/*" class="form-control" />
-                <p class="field-hint">Max 1.5 MB (JPG or PNG). Stored locally in your browser.</p>
+                <p class="field-hint">Max 2 MB (JPG or PNG). Uploaded to Supabase Storage.</p>
               </div>
             </div>
 
@@ -279,7 +280,7 @@
 
           <div class="form-actions">
             <button type="reset" class="btn btn-outline">Reset Form</button>
-            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Staff Record</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveStaff"><i class="fa-solid fa-floppy-disk"></i> Save Staff Record</button>
           </div>
         </form>
       </main>
@@ -288,7 +289,10 @@
 
   <div class="toast" id="toast" hidden></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/rbac.js"></script>
   <script>
     const staffIdInput = document.getElementById("staffId");
     const photoInput = document.getElementById("profilePhoto");
@@ -297,14 +301,15 @@
     const specialtyField = document.getElementById("specialtyField");
     const specialtySelect = document.getElementById("specialty");
     const form = document.getElementById("staffForm");
+    const btnSave = document.getElementById("btnSaveStaff");
     const toastEl = document.getElementById("toast");
-    let photoData = "";
+    let selectedPhotoFile = null;
 
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.hidden = false;
       clearTimeout(showToast.t);
-      showToast.t = setTimeout(() => { toastEl.hidden = true; }, 3000);
+      showToast.t = setTimeout(() => { toastEl.hidden = true; }, 3500);
     }
 
     function toggleSpecialty() {
@@ -315,72 +320,123 @@
     }
 
     categorySelect.addEventListener("change", toggleSpecialty);
-    form.addEventListener("reset", () => setTimeout(toggleSpecialty, 0));
+    form.addEventListener("reset", () => {
+      selectedPhotoFile = null;
+      photoPreview.innerHTML = `<i class="fa-regular fa-user"></i>`;
+      setTimeout(toggleSpecialty, 0);
+    });
 
-    staffIdInput.value = StaffStore.generateNextId();
+    async function nextStaffIdFromSupabase() {
+      try {
+        if (window.SRPRH_DB) {
+          const rows = await window.SRPRH_DB.getStaff();
+          let maxNum = 0;
+          rows.forEach((r) => {
+            const m = String(r.staff_id || "").match(/SR-(\d+)/i);
+            if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+          });
+          return "SR-" + String(maxNum + 1).padStart(4, "0");
+        }
+      } catch (e) {
+        console.warn("Could not read max Staff ID from Supabase:", e.message);
+      }
+      return (typeof StaffStore !== "undefined" && StaffStore.generateNextId)
+        ? StaffStore.generateNextId()
+        : "SR-0001";
+    }
+
+    (async () => {
+      staffIdInput.value = await nextStaffIdFromSupabase();
+      try {
+        if (window.SRPRH_DB) {
+          const dd = await window.SRPRH_DB.getDropdowns();
+          const fill = (id, placeholder, list) => {
+            const sel = document.getElementById(id);
+            if (!sel || !Array.isArray(list) || !list.length) return;
+            const prev = sel.value;
+            sel.innerHTML = `<option value="">${placeholder}</option>` +
+              list.map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`).join("");
+            if (prev) sel.value = prev;
+          };
+          fill("category", "Select category", dd.categories);
+          fill("department", "Select department", dd.departments);
+          toggleSpecialty();
+        }
+      } catch (e) {
+        console.warn("Could not load dropdown_lists from Supabase:", e.message);
+      }
+    })();
 
     photoInput.addEventListener("change", () => {
       const file = photoInput.files[0];
-      if (!file) return;
-      if (file.size > 1.5 * 1024 * 1024) {
-        showToast("Image must be smaller than 1.5 MB.");
+      if (!file) { selectedPhotoFile = null; return; }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast("Image must be smaller than 2 MB.");
         photoInput.value = "";
+        selectedPhotoFile = null;
         return;
       }
+      selectedPhotoFile = file;
       const reader = new FileReader();
       reader.onload = (e) => {
-        photoData = e.target.result;
-        photoPreview.innerHTML = `<img src="${photoData}" alt="Preview" />`;
+        photoPreview.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
       };
       reader.readAsDataURL(file);
     });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      btnSave.disabled = true;
+      btnSave.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving...`;
+
+      const staffId = staffIdInput.value.trim();
       const firstNameEn = document.getElementById("firstNameEn").value.trim();
       const lastNameEn = document.getElementById("lastNameEn").value.trim();
-      const hospitalStaffId = document.getElementById("hospitalStaffId").value.trim();
-      const specialty = specialtySelect.value;
-      const salaryGradeDate = document.getElementById("salaryGradeDate")?.value || "";
-      const record = {
-        id: staffIdInput.value,
-        firstNameEn,
-        lastNameEn,
-        nameEn: `${firstNameEn} ${lastNameEn}`.trim(),
-        nameKh: document.getElementById("fullNameKh").value.trim(),
-        gender: document.getElementById("gender").value,
-        dob: document.getElementById("dob").value,
-        nationalId: document.getElementById("nationalId").value.trim(),
-        phone: document.getElementById("phone").value.trim(),
-        email: document.getElementById("email").value.trim(),
-        placeOfBirth: document.getElementById("placeOfBirth").value.trim(),
-        maritalStatus: document.getElementById("maritalStatus").value,
-        currentAddress: document.getElementById("currentAddress").value.trim(),
-        photoData,
-        category: categorySelect.value,
-        Specialty: specialty,
-        specialty: specialty,
-        department: document.getElementById("department").value,
-        position: document.getElementById("position").value.trim(),
-        employmentType: document.getElementById("employmentType").value,
-        salaryGrade: document.getElementById("salaryGrade")?.value.trim() || "",
-        salaryGradeDate: salaryGradeDate,
-        SalaryGradeDate: salaryGradeDate,
-        startDate: document.getElementById("startDate").value,
-        status: document.getElementById("status").value,
-        workPhone: document.getElementById("workPhone").value.trim(),
-        supervisor: document.getElementById("supervisor").value.trim(),
-        HospitalStaffID: hospitalStaffId,
-        hospitalStaffId: hospitalStaffId,
-        licenseDaysLeft: 365,
+      const fullNameEn = `${firstNameEn} ${lastNameEn}`.trim();
+
+      const row = {
+        staff_id: staffId,
+        first_name_en: firstNameEn,
+        last_name_en: lastNameEn,
+        full_name_en: fullNameEn,
+        full_name_kh: document.getElementById("fullNameKh").value.trim() || null,
+        gender: document.getElementById("gender").value || null,
+        date_of_birth: document.getElementById("dob").value || null,
+        national_id: document.getElementById("nationalId").value.trim() || null,
+        phone: document.getElementById("phone").value.trim() || null,
+        email: document.getElementById("email").value.trim() || null,
+        place_of_birth: document.getElementById("placeOfBirth").value.trim() || null,
+        marital_status: document.getElementById("maritalStatus").value || null,
+        current_address: document.getElementById("currentAddress").value.trim() || null,
+        staff_category: categorySelect.value || null,
+        specialty: specialtySelect.value || null,
+        department: document.getElementById("department").value || null,
+        position: document.getElementById("position").value.trim() || null,
+        staff_type: document.getElementById("employmentType").value || null,
+        salary_grade: document.getElementById("salaryGrade")?.value.trim() || null,
+        salary_grade_date: document.getElementById("salaryGradeDate")?.value || null,
+        start_date: document.getElementById("startDate").value || null,
+        status: document.getElementById("status").value || "Active",
+        work_phone: document.getElementById("workPhone").value.trim() || null,
+        supervisor: document.getElementById("supervisor").value.trim() || null,
+        hospital_staff_id: document.getElementById("hospitalStaffId").value.trim() || null,
+        updated_at: new Date().toISOString(),
       };
-      StaffStore.add(record);
-      showToast(`Saved ${record.id} — ${record.nameEn}!`);
-      form.reset();
-      photoData = "";
-      photoPreview.innerHTML = `<i class="fa-regular fa-user"></i>`;
-      staffIdInput.value = StaffStore.generateNextId();
-      toggleSpecialty();
+
+      try {
+        await window.SRPRH_DB.saveStaff(row);
+        if (selectedPhotoFile) {
+          await window.SRPRH_DB.uploadPhoto(staffId, selectedPhotoFile);
+        }
+        showToast(`Saved ${staffId} — ${fullNameEn} to Supabase!`);
+        form.reset();
+        staffIdInput.value = await nextStaffIdFromSupabase();
+      } catch (err) {
+        showToast("Error saving: " + (err.message || err));
+      } finally {
+        btnSave.disabled = false;
+        btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Save Staff Record`;
+      }
     });
 
     const sidebar = document.getElementById("sidebar");
@@ -397,35 +453,6 @@
       sidebar.classList.remove("open");
       backdrop.classList.remove("show");
     });
-  </script>
-  <script src="js/rbac.js"></script>
-  <script src="js/staff-add-direct.js"></script>
-  <script>
-    (async function loadSheetDropdowns() {
-      const url = window.GAS_API_URL || "https://script.google.com/macros/s/AKfycbyk9hX-_feiembom4DQdB7C8VQdZW_Twt4-7Q_ehxldRJxIl8wihU4I2t3lC8RhZdtgGQ/exec";
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "getDropdownLists" }),
-        });
-        const data = await res.json();
-        if (!data.ok) return;
-        const fill = (id, placeholder, list) => {
-          const sel = document.getElementById(id);
-          if (!sel || !Array.isArray(list) || !list.length) return;
-          const prev = sel.value;
-          sel.innerHTML = `<option value="">${placeholder}</option>` +
-            list.map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`).join("");
-          if (prev) sel.value = prev;
-        };
-        fill("category", "Select category", data.categories);
-        fill("department", "Select department", data.departments);
-        toggleSpecialty();
-      } catch (err) {
-        console.warn("Could not load DropdownLists:", err.message);
-      }
-    })();
   </script>
 </body>
 </html>
