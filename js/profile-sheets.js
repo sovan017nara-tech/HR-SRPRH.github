@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Supabase Edition — Fixed Photo Overwrite + Cache Busting) === */
+/* === js/profile-sheets.js (Supabase Edition — Instant Photo Sync + Cache Busting) === */
 (function () {
   "use strict";
 
@@ -137,6 +137,22 @@
     return url + sep + "v=" + Date.now();
   }
 
+  function updateLocalPhotoCache(staffId, photoUrl) {
+    try {
+      const all = JSON.parse(localStorage.getItem("srprh_staff_v1") || "[]");
+      let changed = false;
+      all.forEach((s) => {
+        if (String(s.staffId || s.id || "").trim() === String(staffId).trim()) {
+          s.photoUrl = photoUrl;
+          s.photo_url = photoUrl;
+          s.PhotoURL = photoUrl;
+          changed = true;
+        }
+      });
+      if (changed) localStorage.setItem("srprh_staff_v1", JSON.stringify(all));
+    } catch (e) {}
+  }
+
   function updateTopAvatar(photoUrl) {
     if (!photoUrl) return;
     const avatar = document.querySelector(".profile-avatar-lg, .profile-avatar, .avatar-lg, .avatar, #profileAvatar");
@@ -218,6 +234,9 @@
     const fullName = String(s.full_name_en || s.nameEn || s.fullName || "").trim();
     const parts = fullName ? fullName.split(/\s+/) : [];
     let currentPhotoUrl = s.photo_url || s.PhotoURL || s.photoUrl || "";
+    if (dbRow && currentPhotoUrl) {
+      updateLocalPhotoCache(staffId, currentPhotoUrl);
+    }
     updateTopAvatar(currentPhotoUrl ? withCacheBust(currentPhotoUrl) : "");
 
     const pData = {
@@ -289,6 +308,7 @@
         const photoUrl = await window.SRPRH_DB.uploadPhoto(staffId, file);
         const freshUrl = withCacheBust(photoUrl);
         currentPhotoUrl = freshUrl;
+        updateLocalPhotoCache(staffId, freshUrl);
         await window.sb.from("staff").update({ photo_url: freshUrl, updated_at: new Date().toISOString() }).eq("staff_id", staffId);
         photoPreview.innerHTML = '<img src="' + esc(freshUrl) + '" alt="Profile Photo" />';
         updateTopAvatar(freshUrl);
@@ -342,6 +362,7 @@
       statusEl.textContent = "Saving to Supabase... / កំពុងរក្សាទុក...";
       try {
         await window.SRPRH_DB.saveStaff(row);
+        if (currentPhotoUrl) updateLocalPhotoCache(staffId, currentPhotoUrl);
         statusEl.textContent = "Saved to Supabase! / រក្សាទុកបានជោគជ័យ!";
       } catch (err) {
         statusEl.textContent = "Error: " + (err.message || err);
