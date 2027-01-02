@@ -1,4 +1,4 @@
-/* === js/profile-sheets.js (Supabase Edition — Staff Profile + Photo Upload + SalaryGradeDate + HospitalStaffID) === */
+/* === js/profile-sheets.js (Supabase Edition — Fixed Photo Overwrite + Cache Busting) === */
 (function () {
   "use strict";
 
@@ -131,6 +131,12 @@
     } catch (e) { return {}; }
   }
 
+  function withCacheBust(url) {
+    if (!url) return "";
+    const sep = url.indexOf("?") === -1 ? "?" : "&";
+    return url + sep + "v=" + Date.now();
+  }
+
   function updateTopAvatar(photoUrl) {
     if (!photoUrl) return;
     const avatar = document.querySelector(".profile-avatar-lg, .profile-avatar, .avatar-lg, .avatar, #profileAvatar");
@@ -211,8 +217,8 @@
     const s = dbRow || getLocalStaff(staffId);
     const fullName = String(s.full_name_en || s.nameEn || s.fullName || "").trim();
     const parts = fullName ? fullName.split(/\s+/) : [];
-    const currentPhotoUrl = s.photo_url || s.PhotoURL || s.photoUrl || "";
-    updateTopAvatar(currentPhotoUrl);
+    let currentPhotoUrl = s.photo_url || s.PhotoURL || s.photoUrl || "";
+    updateTopAvatar(currentPhotoUrl ? withCacheBust(currentPhotoUrl) : "");
 
     const pData = {
       staffId: staffId,
@@ -252,7 +258,7 @@
       '<h4 class="ps-title"><i class="fa-solid fa-id-card"></i> Section 1: Basic & Personal Information / ព័ត៌មានផ្ទាល់ខ្លួន</h4>' +
       '<div class="ps-photo-row">' +
       '<div class="ps-photo-preview" id="psPhotoPreview">' +
-      (currentPhotoUrl ? '<img src="' + esc(currentPhotoUrl) + '" alt="Profile Photo" />' : '<i class="fa-regular fa-user"></i>') +
+      (currentPhotoUrl ? '<img src="' + esc(withCacheBust(currentPhotoUrl)) + '" alt="Profile Photo" />' : '<i class="fa-regular fa-user"></i>') +
       "</div>" +
       "<div>" +
       '<label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">Profile Photo / រូបថតផ្ទាល់ខ្លួន (Supabase Storage)</label>' +
@@ -281,8 +287,11 @@
       photoStatus.textContent = "Uploading to Supabase... / កំពុងបញ្ចូល...";
       try {
         const photoUrl = await window.SRPRH_DB.uploadPhoto(staffId, file);
-        photoPreview.innerHTML = '<img src="' + esc(photoUrl) + '" alt="Profile Photo" />';
-        updateTopAvatar(photoUrl);
+        const freshUrl = withCacheBust(photoUrl);
+        currentPhotoUrl = freshUrl;
+        await window.sb.from("staff").update({ photo_url: freshUrl, updated_at: new Date().toISOString() }).eq("staff_id", staffId);
+        photoPreview.innerHTML = '<img src="' + esc(freshUrl) + '" alt="Profile Photo" />';
+        updateTopAvatar(freshUrl);
         photoStatus.textContent = "Photo saved to Supabase! / រក្សាទុករូបថតបានជោគជ័យ!";
       } catch (err) {
         photoStatus.textContent = "Upload error: " + (err.message || err);
