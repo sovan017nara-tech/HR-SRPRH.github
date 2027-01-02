@@ -268,8 +268,14 @@
   async function deleteStaff(staffId) {
     if (!confirm("Delete staff " + staffId + "? / តើអ្នកពិតជាចង់លុបបុគ្គលិក " + staffId + " មែនទេ?")) return;
     try {
-      if (window.SRPRH_DB && typeof window.SRPRH_DB.deleteStaff === "function") {
-        await window.SRPRH_DB.deleteStaff(staffId);
+      if (!window.sb) {
+        alert("Supabase is not loaded yet. Please press Ctrl + Shift + R and try again.");
+        return;
+      }
+      const { error } = await window.sb.from("staff").delete().eq("staff_id", staffId);
+      if (error) {
+        alert("Supabase delete error: " + error.message);
+        return;
       }
       const next = readAllStaff().filter(function (s) {
         return String(s.staffId || s.id || "").trim() !== String(staffId).trim();
