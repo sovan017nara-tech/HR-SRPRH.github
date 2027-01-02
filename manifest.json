@@ -1,0 +1,23 @@
+{
+  "name": "SRPRH Staff HR System",
+  "short_name": "SRPRH HR",
+  "description": "Siem Reap Provincial Referral Hospital Staff HR Management",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f2942",
+  "theme_color": "#0d9488",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/0d9488/ffffff?text=SRPRH",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/0d9488/ffffff?text=SRPRH",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
