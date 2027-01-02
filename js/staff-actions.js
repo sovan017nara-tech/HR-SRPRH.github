@@ -1,4 +1,4 @@
-/* === js/staff-actions.js (Supabase Delete Sync + Bilingual EN / ខ្មែរ) === */
+/* === js/staff-actions.js (Supabase Delete + Photo Cleanup + Bilingual EN / ខ្មែរ) === */
 (function () {
   "use strict";
 
@@ -272,13 +272,19 @@
         alert("Supabase is not loaded yet. Please press Ctrl + Shift + R and try again.");
         return;
       }
+      // Also remove profile photo from Supabase Storage
+      const s = findStaffById(staffId);
+      const url = (s && (s.photoUrl || s.PhotoURL || s.photo_url)) || "";
+      const fileName = url.split("/profile-photos/")[1]?.split("?")[0];
+      if (fileName) await window.sb.storage.from("profile-photos").remove([fileName]);
+
       const { error } = await window.sb.from("staff").delete().eq("staff_id", staffId);
       if (error) {
         alert("Supabase delete error: " + error.message);
         return;
       }
-      const next = readAllStaff().filter(function (s) {
-        return String(s.staffId || s.id || "").trim() !== String(staffId).trim();
+      const next = readAllStaff().filter(function (x) {
+        return String(x.staffId || x.id || "").trim() !== String(staffId).trim();
       });
       writeAllStaff(next);
       window.location.reload();
