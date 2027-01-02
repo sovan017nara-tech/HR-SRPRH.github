@@ -80,3 +80,24 @@
     console.warn("Supabase staff load error:", err.message);
   }
 })();
+/* === Safe Logout: sign out of Supabase Auth & clear cached staff data === */
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button, a");
+  if (!btn) return;
+  const txt = (btn.textContent || "").trim().toLowerCase();
+  if (txt !== "logout" && txt !== "sign out") return;
+
+  e.preventDefault();
+  try {
+    if (window.sb && window.sb.auth) {
+      await window.sb.auth.signOut();
+    }
+  } catch (err) {
+    console.warn("Sign out error:", err.message);
+  }
+  sessionStorage.removeItem("srprh_session_token_v1");
+  sessionStorage.removeItem("srprh_user_email_v1");
+  sessionStorage.removeItem("srprh_sb_reloaded");
+  localStorage.removeItem("srprh_staff_v1");
+  window.location.href = "login.html";
+}, true);
