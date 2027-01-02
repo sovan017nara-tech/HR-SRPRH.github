@@ -63,7 +63,17 @@
       PhotoURL: r.photo_url || "",
     }));
 
-    localStorage.setItem("srprh_staff_v1", JSON.stringify(mapped));
+    const oldJson = localStorage.getItem("srprh_staff_v1") || "[]";
+    const newJson = JSON.stringify(mapped);
+    localStorage.setItem("srprh_staff_v1", newJson);
+
+    if (oldJson !== newJson && !sessionStorage.getItem("srprh_sb_reloaded")) {
+      sessionStorage.setItem("srprh_sb_reloaded", "1");
+      window.location.reload();
+      return;
+    }
+    sessionStorage.removeItem("srprh_sb_reloaded");
+
     if (typeof window.renderDashboard === "function") window.renderDashboard();
     if (typeof window.renderStaffTable === "function") window.renderStaffTable();
   } catch (err) {
