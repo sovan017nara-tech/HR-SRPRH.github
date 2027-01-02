@@ -1,4 +1,4 @@
-/* === js/staff-actions.js (Matches profile-sheets.js — Bilingual EN / ខ្មែរ + Dropdowns) === */
+/* === js/staff-actions.js (Supabase Delete Sync + Bilingual EN / ខ្មែរ) === */
 (function () {
   "use strict";
 
@@ -210,16 +210,20 @@
       });
 
       try {
-        if (window.StaffCloud) {
-          try {
-            await window.StaffCloud.update(updated);
-          } catch (cloudErr) {
-            if (String(cloudErr.message || "").toLowerCase().includes("not found")) {
-              await window.StaffCloud.add(updated);
-            } else {
-              throw cloudErr;
-            }
-          }
+        if (window.SRPRH_DB) {
+          await window.SRPRH_DB.saveStaff({
+            staff_id: id,
+            full_name_en: updated.nameEn || null,
+            full_name_kh: updated.nameKh || null,
+            gender: updated.gender || null,
+            status: updated.status || "Active",
+            department: updated.department || null,
+            staff_category: updated.category || null,
+            staff_type: updated.employmentType || null,
+            salary_grade: updated.salaryGrade || null,
+            position: updated.position || null,
+            updated_at: new Date().toISOString(),
+          });
         }
         const all = readAllStaff();
         const idx = all.findIndex(function (s) {
@@ -264,8 +268,8 @@
   async function deleteStaff(staffId) {
     if (!confirm("Delete staff " + staffId + "? / តើអ្នកពិតជាចង់លុបបុគ្គលិក " + staffId + " មែនទេ?")) return;
     try {
-      if (window.StaffCloud && typeof window.StaffCloud.remove === "function") {
-        await window.StaffCloud.remove(staffId);
+      if (window.SRPRH_DB && typeof window.SRPRH_DB.deleteStaff === "function") {
+        await window.SRPRH_DB.deleteStaff(staffId);
       }
       const next = readAllStaff().filter(function (s) {
         return String(s.staffId || s.id || "").trim() !== String(staffId).trim();
